@@ -452,8 +452,9 @@ function despertarAudio() {
 
 /* ───────────────────────── 4) SALAS EN LÍNEA ───────────────────────── */
 
-const URL_BD = import.meta.env?.VITE_SUPABASE_URL
-const LLAVE_BD = import.meta.env?.VITE_SUPABASE_KEY
+// Los nombres NEXT_PUBLIC_ son los que crea sola la integración de Supabase en Vercel.
+const URL_BD = import.meta.env?.VITE_SUPABASE_URL || import.meta.env?.NEXT_PUBLIC_SUPABASE_URL
+const LLAVE_BD = import.meta.env?.VITE_SUPABASE_KEY || import.meta.env?.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
 
 // Limpia lo que se pegó en Vercel y detecta las confusiones más comunes.
 export function revisarConexion(url, llave) {

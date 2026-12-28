@@ -49,6 +49,8 @@ Se hace una sola vez. Solo una persona de la pareja necesita estas cuentas.
    | `VITE_SUPABASE_URL` | la URL del proyecto |
    | `VITE_SUPABASE_KEY` | la llave pública |
 
+   Si conectaste Supabase desde Vercel (**Storage** o **Integrations**), sáltate este paso: el juego reconoce esas variables solo.
+
 4. Pulsa **Deploy**. Al terminar tendrás el enlace del juego.
 
 Si agregas o cambias las variables después, ve a **Deployments → Redeploy** para que se apliquen.
