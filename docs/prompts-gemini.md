@@ -1,6 +1,6 @@
 # Prompts para nuevas figuras
 
-Adjunta en Gemini las imágenes originales de los personajes cuando el prompt los mencione. Pide formato cuadrado y descarga en la mayor calidad. Las figuras 1 a 6 ya están en el juego; la 7 y la 8 son opcionales y reemplazarían dibujos sencillos. En las primeras seis, usa los prompts si quieres rehacer alguna.
+Adjunta en Gemini las imágenes originales de los personajes cuando el prompt los mencione. Pide formato cuadrado y descarga en la mayor calidad. Las ocho figuras de esta lista ya están en el juego; usa los prompts si quieres rehacer alguna.
 
 ## 1. Reencuentro en el puente (la más importante)
 
@@ -26,10 +26,10 @@ Adjunta en Gemini las imágenes originales de los personajes cuando el prompt lo
 
 > Usa la figura adjunta del príncipe y conserva exactamente su rostro, peinado, corona y traje. La misma figura 3D, de cuerpo entero y sin base, mira su brújula para buscar el camino, con expresión esperanzada. Fondo blanco liso, sin sombras sobre el fondo, sin texto. Formato cuadrado.
 
-## 7. Dragón de la distancia (opcional)
+## 7. Dragón de la distancia
 
 > Figura coleccionable 3D pintada a mano, mismo estilo e iluminación que las figuras adjuntas: un dragón pequeño y tierno, color verde azulado con panza crema, alas de nube lila y un candado dorado con forma de corazón colgado al cuello. Expresión traviesa, no da miedo. Cuerpo entero, de frente, sin base. Fondo blanco liso, sin sombras sobre el fondo, sin texto. Formato cuadrado.
 
-## 8. Ladrón de besos (opcional)
+## 8. Ladrón de besos
 
 > Figura coleccionable 3D pintada a mano, mismo estilo e iluminación que las figuras adjuntas: un mapache ladrón simpático con antifaz, capa azul noche y un saquito del que asoman besos y corazones rojos. Camina de puntitas con sonrisa pícara. Cuerpo entero, de frente, sin base. Fondo blanco liso, sin sombras sobre el fondo, sin texto. Formato cuadrado.

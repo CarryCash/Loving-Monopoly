@@ -1195,14 +1195,14 @@ const MUNDOS = {
   } },
   buho: { cielo: ['#081027', '#1d2f55', '#51668c'], suelo: '#33513f', luz: '#e9ff9c', hacer(u) {
     for (let k = 0; k < 11; k++) { const a = Math.PI * (0.95 + k * 0.11); u.arbol(Math.cos(a) * 4, Math.sin(a) * 3.3, 1.5 + (k % 3) * 0.45, '#24513d') }
-    u.cil(0.65, 0.8, 0.9, '#6a4a33', 0, 0.45, -0.7); u.flota(u.img('buho', 3.1, 0, 1.05, -0.7), 0.16); u.simbolos(['✉', '♥'], 8, '#fff1cf')
+    u.cil(0.4, 0.52, 1.7, '#6a4a33', 0, 0.85, -0.7); u.flota(u.img('buho', 1.2, 0, 1.76, -0.7), 0.06); u.simbolos(['✉', '♥'], 8, '#fff1cf')
   } },
   'Banquete de los Dos': { cielo: ATARDECER, suelo: '#75608a', luz: '#ffd890', hacer(u) {
     u.mesa(0, 0.6, '#f7efe0'); u.toro(1.45, 0.16, '#e0b84a', 0, 2.7, -2); u.disco(1.35, '#a8d4ff', 0, 2.7, -2.05); u.flores(12)
   } },
   oraculo: { cielo: ['#070b26', '#1c2768', '#5b58a8'], suelo: '#4d5b8c', luz: '#ffe9a0', hacer(u) {
     for (const [r, y] of [[2.6, 0.12], [2, 0.36], [1.4, 0.6]]) u.cil(r, r + 0.1, 0.26, '#d9d6ea', 0, y, -0.8)
-    u.halo('#5f7dff', 7, 0, 2.7, -1.6); u.flota(u.img('oraculo', 3.4, 0, 0.75, -0.7), 0.05); u.simbolos(['✦', '★', '☾'], 14, '#ffe9a0')
+    u.halo('#5f7dff', 5.5, 0, 1.9, -1.6); u.flota(u.img('oraculo', 1.9, 0, 0.75, -0.7), 0.05); u.simbolos(['✦', '★', '☾'], 14, '#ffe9a0')
   } },
   torre: { cielo: ['#2a3044', '#5f6780', '#a9afc0'], suelo: '#5b6660', luz: '#dfe6ff', hacer(u) {
     u.img('torreta', 5.6, 0, 0, -1.2); for (const x of [-3.7, 3.8]) u.arbol(x, -1.6, 1.8, '#46534f'); u.niebla(9)
@@ -1245,6 +1245,7 @@ const MUNDOS = {
   sorpresa: { cielo: ['#1a1450', '#7a3a90', '#ffb37a'], suelo: '#5f6aa0', luz: '#ffe9b0', hacer(u) {
     u.caja(2.3, 1.7, 2, '#8c2f45', 0, 0.9, -1.2); u.caja(2.5, 0.35, 2.2, '#a83a55', 0, 1.9, -1.2); u.caja(0.36, 2.12, 2.24, '#e0b84a', 0, 1.04, -1.2)
     for (const x of [-0.42, 0.42]) { const l = u.toro(0.36, 0.1, '#e0b84a', x, 2.4, -1.2); l.rotation.z = x } u.simbolos(['★', '?', '♥', '✦'], 14, '#ffe08a')
+    u.visita('sorpresa:1', 'mapache', 1.4, 0, 2.08, -0.6); u.visita('sorpresa:2', 'dragon', 1.9, 0, 2.08, -0.6)
   } },
   hechizo: { cielo: ['#12082e', '#4b2380', '#a45fb4'], suelo: '#53407a', luz: '#d9a4ff', hacer(u) {
     u.halo('#b56bff', 7, 0, 2.3, -1.8); for (const y of [0.25, 4.05]) u.cil(1.35, 1.35, 0.26, '#d4af37', 0, y, -1)
@@ -1277,7 +1278,7 @@ async function crearMotor(lienzo, { iconos, alTocar, alFallar }) {
   // ── Texturas
   const cargador = new T.TextureLoader()
   const tx = {}
-  await Promise.all(['princesa', 'principe', 'buho', 'oraculo', 'torreta', 'fortaleza', 'palacio', 'palacio-azul', 'nube1', 'nube2', 'nube3', 'madera', 'terreno'].map(async (n) => {
+  await Promise.all(['princesa', 'principe', 'buho', 'oraculo', 'dragon', 'mapache', 'torreta', 'fortaleza', 'palacio', 'palacio-azul', 'nube1', 'nube2', 'nube3', 'madera', 'terreno'].map(async (n) => {
     tx[n] = await cargador.loadAsync(`/figuras/${n}.webp`)
     tx[n].colorSpace = T.SRGBColorSpace
     tx[n].anisotropy = 8
@@ -1472,7 +1473,7 @@ async function crearMotor(lienzo, { iconos, alTocar, alFallar }) {
   /* ── Mundos de las casillas ── */
   const mundos = {}
   const crearMundo = (i) => {
-    const M = mundoDe(i), sc = new T.Scene(), g = new T.Group(), anims = []
+    const M = mundoDe(i), sc = new T.Scene(), g = new T.Group(), anims = [], visitas = []
     sc.add(domo(M.cielo), g); luces(sc, M.luz)
     if (!['jardin', 'salida'].includes(TABLERO[i].tipo)) sc.add(estrellas(240))
     for (let k = 0; k < (movil ? 16 : 26); k++) { const a = k * 2.399, r = 9 + k * 1.5, c = nube(k, 10 + k * 0.7, 0.92, k % 2 ? '#ffffff' : M.cielo[2]); c.position.set(Math.cos(a) * r, -4.6 + (k % 4) * 0.6 + k * 0.1, Math.sin(a) * r - 4); sc.add(c); anims.push((t) => { c.position.x += Math.sin(t * 0.15 + k) * 0.002 }) }
@@ -1490,6 +1491,8 @@ async function crearMotor(lienzo, { iconos, alTocar, alFallar }) {
       esf: (r, c, x, y, z, padre, brilla) => P(new T.SphereGeometry(r, 20, 14), c, x, y, z, padre, brilla),
       toro: (r, g2, c, x, y, z, arcoT = Math.PI * 2) => P(new T.TorusGeometry(r, g2, 12, 60, arcoT), c, x, y, z),
       img: (n, h, x, y, z) => { const s = imagen(n, h); s.position.set(x, y, z); g.add(s); return s },
+      // Figura que solo aparece mientras esa carta está abierta.
+      visita: (carta, n, h, x, y, z) => { const s = u.img(n, h, x, y, z); s.visible = false; visitas.push([carta, s]); u.flota(s, 0.05) },
       halo: (c, tam, x, y, z) => { const s = halo(c, tam, 0.75); s.position.set(x, y, z); g.add(s); anims.push((t) => { s.material.opacity = 0.65 + 0.15 * Math.sin(t * 1.6) }); return s },
       disco: (r, c, x, y, z) => { const m = new T.Mesh(new T.CircleGeometry(r, 48), new T.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.9, side: T.DoubleSide })); m.position.set(x, y, z); g.add(m); u.halo(c, r * 3.6, x, y, z - 0.1); return m },
       arbol: (x, z, h, c, redondo) => arbol(g, x, z, h, c, redondo),
@@ -1509,7 +1512,8 @@ async function crearMotor(lienzo, { iconos, alTocar, alFallar }) {
     const pg = new T.BufferGeometry(); pg.setAttribute('position', new T.BufferAttribute(pp, 3)); const pts = new T.Points(pg, new T.PointsMaterial({ map: brillo, color: M.luz, size: 0.2, transparent: true, depthWrite: false, blending: T.AdditiveBlending })); g.add(pts)
     anims.push((t, dt) => { for (let k = 0; k < n; k++) { pp[k * 3 + 1] = (pp[k * 3 + 1] + dt * (0.15 + (k % 5) * 0.05)) % 6; pp[k * 3] += Math.sin(t + k) * dt * 0.15 } pg.attributes.position.needsUpdate = true })
     const gente = Object.fromEntries(ROLES.map((r) => { const s = imagen(r, 2.5), so = new T.Mesh(new T.PlaneGeometry(1.9, 1.2), new T.MeshBasicMaterial({ map: sombra, transparent: true, depthWrite: false })); so.rotation.x = -Math.PI / 2; g.add(s, so); return [r, { s, so }] }))
-    return { sc, anims, vestir(rol) {
+    return { sc, anims, vestir(rol, carta) {
+      for (const [c, s] of visitas) s.visible = c === carta
       const ambos = [...PARA_DOS, 'plan'].includes(TABLERO[i].tipo)
       for (const r of ROLES) { const { s, so } = gente[r], lado = r === 'princesa' ? -1 : 1, d = M.juntos ?? 2.25; s.visible = so.visible = ambos || r === rol; s.position.set(lado * d, 0.03, 1.5); so.position.set(lado * d, 0.04, 1.5) }
     } }
@@ -1610,7 +1614,7 @@ async function crearMotor(lienzo, { iconos, alTocar, alFallar }) {
         encuadrar(); Object.assign(control, activo ? { minDistance: 6, maxDistance: 18, maxPolarAngle: 1.6 } : { minDistance: 8, maxDistance: 46, maxPolarAngle: 1.45 })
         if (activo) { const m = vistaMundo(); colocar({ p: m.p.clone().multiplyScalar(1.45).setX(3), o: m.o }); irA(m, 1.8) } else { const c = casa(); colocar({ p: c.p.clone().multiplyScalar(1.3), o: c.o }); irA(c, 1.8) }
       }
-      activo?.vestir(p.rolMundo)
+      activo?.vestir(p.rolMundo, estado.pendiente?.carta)
     },
     destruir() {
       cancelAnimationFrame(cuadro); observador.disconnect(); control.dispose()
@@ -1884,13 +1888,15 @@ function Latidos({ P, rol, enLinea, hacer, vivo, n }) {
   </>
 }
 
-function Dragon({ P, rol, enLinea, hacer, vivo, n }) {
+const Visitante = ({ n }) => <img src={`/figuras/${n}.webp`} alt="" className="mx-auto my-2 h-28 shrink-0 bajo:my-0 bajo:h-12" />
+
+function Dragon({ lado, P, rol, enLinea, hacer, vivo, n }) {
   const [van, tocar] = useToques({ P, rol, enLinea, vivo, tope: GOLPES, alCompletar: (r) => hacer('GOLPES', {}, r) })
   const k = (r) => P.golpes?.[r] ?? van[r], vida = GOLPES * 2 - k('princesa') - k('principe')
-  if (P.fin) return <p className="text-center text-7xl" aria-hidden="true">🐲💫</p>
+  if (P.fin) return lado ? null : <Visitante n="dragon" />
   return <>
-    <p className="text-lg leading-snug">Este dragón cuida la distancia y nadie puede vencerlo a solas. ¡Lancen hechizos los dos!</p>
-    <div className="mt-2 text-center"><span className="text-7xl leading-none bajo:text-5xl" aria-hidden="true">🐲</span>
+    <div className="bajo:flex bajo:items-center bajo:gap-3"><p className="text-lg leading-snug">Este dragón cuida la distancia y nadie puede vencerlo a solas. ¡Lancen hechizos los dos!</p>{!lado && <Visitante n="dragon" />}</div>
+    <div className="mt-2 text-center">
       <div className="mx-auto mt-2 h-3.5 max-w-72 overflow-hidden rounded-full bg-black/15" role="progressbar" aria-label="Vida del dragón" aria-valuenow={vida} aria-valuemin={0} aria-valuemax={GOLPES * 2}><div className="h-full rounded-full bg-vino" style={{ width: `${vida / GOLPES * 50}%` }} /></div></div>
     <div className="mt-3 grid grid-cols-2 gap-3">{(enLinea ? [rol, otro(rol)] : ROLES).map((r) => { const mio = !enLinea || r === rol, ya = k(r) >= GOLPES
       return mio ? <Toque key={r} etiqueta={`Hechizo de ${n(r)}`} disabled={ya} pulso={k(r)} alTocar={() => tocar(r)} className="hechizo"><Sparkles className="mx-auto size-7" /><span className="block truncate font-bold">{ya ? '¡Listo!' : enLinea ? '¡Hechizo!' : n(r)}</span><span className="tabular-nums">{k(r)} de {GOLPES}</span></Toque>
@@ -1912,10 +1918,11 @@ function Estrellas({ P, rol, hacer, n }) {
   return <><div className="cielito">{hay && <button key={paso} type="button" aria-label="Estrella" onPointerDown={(e) => { e.preventDefault(); setHay(false); setCuantas((k) => k + 1); sonar('moneda') }} onKeyDown={(e) => { if (e.key === 'Enter') { setHay(false); setCuantas((k) => k + 1) } }} style={{ left: `${x}%`, top: `${y}%` }}><Star size={40} fill="#ffe08a" color="#fff6d0" /></button>}</div><p className="mt-2 text-center text-lg tabular-nums">{cuantas} atrapadas, quedan {ESTRELLAS - paso - 1}</p></>
 }
 
-function Beso({ estado, P, rol, enLinea, hacer, n }) {
-  if (P.fin) return <p className="text-center text-6xl" aria-hidden="true">💋</p>
+function Beso({ lado, estado, P, rol, enLinea, hacer, n }) {
+  if (P.fin) return lado ? <p className="text-center text-5xl" aria-hidden="true">💋</p> : <Visitante n="mapache" />
   return <>
-    <p className="text-lg leading-snug">Un ladrón se llevó un beso de {n(P.actor)}. {enLinea ? `Para recuperarlo, ${n(P.actor)} debe mandar uno a la cámara.` : `Para recuperarlo, ${n(P.actor)} debe darle uno de verdad a ${n(otro(P.actor))}.`}</p>
+    {!lado && <Visitante n="mapache" />}
+    <p className="text-lg leading-snug">Este mapache ladrón se llevó un beso de {n(P.actor)}. {enLinea ? `Para recuperarlo, ${n(P.actor)} debe mandar uno a la cámara.` : `Para recuperarlo, ${n(P.actor)} debe darle uno de verdad a ${n(otro(P.actor))}.`}</p>
     {rol === P.actor ? <div className="mt-4 space-y-2.5"><Boton className="w-full" onClick={() => hacer('SI')}>Beso recuperado. +40 ✨</Boton><Boton estilo="claro" className="w-full" onClick={() => hacer('PAGAR')}>Dejar que escape (−{Math.min(30, estado.jugadores[rol].polvo)} ✨)</Boton></div>
       : <Espera2>¡Prepárate para recibir un beso!</Espera2>}
   </>
@@ -1949,7 +1956,7 @@ function Juego({ lado, juego, rol, alCerrar }) {
         <span className="grid size-11 shrink-0 place-items-center rounded-full bg-vino text-[#f3d77f] ring-2 ring-oro ring-offset-2 ring-offset-pergamino bajo:size-9"><I size={22} aria-hidden="true" /></span>
         <div className="min-w-0"><Titulo className="text-2xl!">{titulo}</Titulo><p className="text-base leading-tight">Turno de {n(P.actor)}, juegan los dos</p></div>
       </div>
-      <Pieza key={P.id} {...{ estado, P, rol, enLinea, hacer, vivo, n, pie }} />
+      <Pieza key={P.id} {...{ lado, estado, P, rol, enLinea, hacer, vivo, n, pie }} />
       {P.fin && <div className="mt-3 text-center" role="status"><p className="font-cuento text-2xl leading-tight text-balance">{P.fin.texto}</p>
         <p className="mt-1 text-lg font-bold">{P.fin.monto ? `+${P.fin.monto} ✨ para cada reino${P.fin.piedra ? ' y una piedra de luz' : ''}` : 'Nadie pierde puntos.'}</p></div>}
       {error && <p role="alert" className="mt-3 text-center font-bold text-vino">{error}</p>}
@@ -2410,7 +2417,7 @@ function Tarjeta({ estado, alCerrar }) {
 function Bienvenida({ alCerrar }) {
   const pasos = [
     [<span key="d" className="flex gap-1.5" style={{ '--d': '30px' }}><Dado valor={5} vueltas={0} /><Dado valor={3} vueltas={0} /></span>, 'Tira los dados'],
-    [<span key="c" className="flex items-end"><img src="/figuras/torreta.webp" alt="" className="h-14" /><img src="/figuras/buho.webp" alt="" className="-ml-1 h-12" /></span>, 'Compra dominios o responde cartas'],
+    [<span key="c" className="flex items-end"><img src="/figuras/torreta.webp" alt="" className="h-14" /><img src="/figuras/buho.webp" alt="" className="-ml-1 h-7" /></span>, 'Compra dominios o responde cartas'],
     [<svg key="p" viewBox="0 0 90 44" className="w-20" aria-hidden="true">{[0, 1, 2, 3, 4].map((k) => { const t = (k + 0.5) / 5; return <rect key={k} x="-7.5" y="-5" width="15" height="10" rx="3" transform={`translate(${6 + 78 * t} ${36 - 88 * t * (1 - t)}) rotate(${Math.atan2(-88 * (1 - 2 * t), 78) * 57.3})`} className="piedra luz" stroke="#b8860b" /> })}</svg>, 'Enciendan juntos el puente'],
   ]
   return (
