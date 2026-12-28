@@ -1,0 +1,71 @@
+# Dos Reinos, Un Destino
+
+Un juego de mesa de cuento de hadas para enamorados a distancia. Cada persona juega desde su propio dispositivo: una crea la sala, la otra entra con un código, y los dados, las fichas y las cartas se mueven en los dos lados.
+
+## Cómo se juega
+
+- Empiezan con 1,000 ✨ y ganan 200 ✨ cada vez que pasan por **El Portal del Alba**.
+- Los **8 dominios** guardan vales reales: planes para hoy por videollamada y promesas para cuando se vean. Crecen de Terreno a Torreta, Fortaleza y Palacio Real.
+- Si caes en el dominio de tu pareja, pagas ✨ o concedes un **Favor Real**.
+- Cada reto del Búho, pregunta del Oráculo o Favor Real cumplido enciende **1 piedra** del puente. Con 10 piedras antes de que acabe la ronda 15, la niebla se disipa y los dos se reencuentran.
+- Gana quien llegue a 2,500 ✨ o tenga más riqueza tras 15 rondas. Quien gana dicta el **Decreto Real**.
+- Cualquier carta se puede cambiar una vez o saltar, sin castigo.
+- En **Nuestras cartas** (el lápiz) pueden agregar sus propios retos y preguntas.
+- El **Libro de Promesas** guarda todo y se copia listo para WhatsApp.
+
+## Ponerlo en internet gratis
+
+Se hace una sola vez. Solo una persona de la pareja necesita estas cuentas.
+
+### 1. Base de datos en Supabase
+
+1. Entra a [supabase.com](https://supabase.com), crea una cuenta y pulsa **New project**. Elige una región cercana.
+2. Abre **SQL Editor**, pega todo el contenido de [`supabase/esquema.sql`](supabase/esquema.sql) y pulsa **Run**.
+3. En la configuración del proyecto (**Project Settings**), copia dos datos:
+   - la **URL del proyecto**, parecida a `https://abcdefgh.supabase.co`
+   - la **llave pública**, llamada *publishable* (`sb_publishable_…`) o *anon*
+
+> **Nunca** uses la llave *secret* ni *service_role* en este juego. La llave pública sí puede verse en el navegador: la tabla está cerrada y cada sala exige su código y la llave secreta de cada jugador.
+
+### 2. Publicar en Vercel
+
+1. Entra a [vercel.com](https://vercel.com) con tu cuenta de GitHub.
+2. Pulsa **Add New → Project** e importa `Loving-Monopoly`. Vercel detecta Vite automáticamente.
+3. Antes de publicar, abre **Environment Variables** y agrega:
+
+   | Nombre | Valor |
+   |---|---|
+   | `VITE_SUPABASE_URL` | la URL del proyecto |
+   | `VITE_SUPABASE_KEY` | la llave pública |
+
+4. Pulsa **Deploy**. Al terminar tendrás el enlace del juego.
+
+Si agregas o cambias las variables después, ve a **Deployments → Redeploy** para que se apliquen.
+
+### 3. Jugar
+
+Abran el enlace, uno pulsa **Crear sala** y comparte la invitación. Si alguien cierra la página, el botón **Continuar sala** lo devuelve a la partida. Si cambia de celular, la otra persona pulsa **Ajustes → Dejar entrar de nuevo a mi pareja** y entra otra vez con el código.
+
+## Si algo falla
+
+- **"Falta conectar los reinos"**: faltan las variables en Vercel, o falta volver a desplegar.
+- **"No hay conexión con los reinos"**: revisa que hayas ejecutado el SQL. Los proyectos gratuitos de Supabase se pausan tras un tiempo sin uso; se reactivan desde su panel.
+- **No se ven animaciones**: tu sistema las tiene reducidas. Actívalas en **Ajustes → Activar animaciones**.
+
+## Privacidad
+
+Los nombres, promesas y cartas de una partida en línea se guardan en tu proyecto de Supabase, y las salas sin actividad durante 30 días se borran cuando alguien crea otra. En una sola pantalla, todo queda en el navegador. No escriban nada privado en este repositorio si es público.
+
+## Desarrollo
+
+```bash
+npm install
+cp .env.example .env.local   # y completa los dos valores
+npm run dev
+npm test
+```
+
+- `src/App.jsx`: el juego completo (contenido, reglas, sonido, salas y pantallas).
+- `supabase/esquema.sql`: tabla y funciones seguras de las salas.
+- `public/figuras/`: las figuras. `*-ficha.webp` lleva la base de madera; la otra versión es para el puente.
+- `docs/prompts-gemini.md`: prompts para crear más figuras.
