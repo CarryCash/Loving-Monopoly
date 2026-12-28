@@ -3,8 +3,8 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createClient } from '@supabase/supabase-js'
 import {
-  ArrowLeft, Bird, BookHeart, Castle, Check, CloudFog, Copy, Crown, Dices, Flower2, Heart, HeartHandshake, Hourglass,
-  LocateFixed, Mail, Map as MapIcon, MessageCircleHeart, Music, PenLine, Plus, Settings, Share2, Sparkles, Star, Sunrise, Trash2, Users, Utensils, Clapperboard,
+  ArrowLeft, Bird, BookHeart, Castle, Check, CloudFog, Copy, Crown, Dices, Download, Flower2, Heart, HeartHandshake, Hourglass,
+  ImageDown, LocateFixed, Mail, Map as MapIcon, MessageCircleHeart, Music, PenLine, Plus, Settings, Share2, Sparkles, Star, Sunrise, Trash2, Users, Utensils, Clapperboard,
   Mic2, Volume2, VolumeX, Wifi, WifiOff, X,
 } from 'lucide-react'
 
@@ -109,6 +109,16 @@ const IDEAS_FAVOR = [
   'Un audio de buenos días mañana', 'Elegir la próxima película', 'Una carta escrita a mano', 'Una llamada solo para escuchar',
   'Un masaje cuando nos veamos', 'Una foto bonita del día, tres días seguidos',
 ]
+
+// Frases que acompañan los momentos de espera, cada piedra encendida y el final.
+const FRASES = {
+  carga: ['Ninguna nube es tan grande como las ganas de verte.', 'Del otro lado de este cielo hay alguien pensando en ti.', 'Cruzar el cielo es fácil cuando sé que me esperas.', 'Hoy la distancia se juega de a dos.'],
+  sala: ['Lo bonito de esperar es saber a quién.', 'Hay una luz encendida para ti en este reino.', 'Falta poco: tu persona favorita viene en camino.'],
+  turno: ['Mientras esperas: ya falta un día menos para vernos.', 'Mirar cómo juegas también es estar contigo.', 'Lejos en el mapa, cerquita en todo lo demás.', 'Mi casilla favorita es cualquiera donde estés tú.', 'Tu risa llega aunque el camino sea largo.', 'Contigo hasta esperar el turno me gusta.', 'Somos del mismo equipo, aunque ganes tú.', 'El mejor plan de hoy ya lo tengo: tú.'],
+  piedra: ['Una luz más, un paso menos entre los dos.', 'Así se acortan las distancias: de a poquito y juntos.', 'Este puente lo hicieron sus ganas de verse.', 'Brilla porque lo encendieron entre dos.', 'Cada palabra bonita también es un puente.'],
+  final: ['Gane quien gane, me quedo contigo.', 'Dos reinos, un mismo lugar favorito: nosotros.', 'La distancia es solo un capítulo; el amor es el libro.', 'El mejor premio siempre fue jugar contigo.', 'Nos vemos pronto, del mismo lado del puente.'],
+}
+const frase = (tipo, n = 0) => FRASES[tipo][n % FRASES[tipo].length]
 
 /* ───────────────────────── 2) REGLAS ───────────────────────── */
 
@@ -401,6 +411,7 @@ export function resumen(s) {
   if (L.length === 3) L.push('Todavía no hay promesas. ¡La aventura apenas empieza!', '')
   L.push(s.puente ? '🌉 ¡Completamos el Puente del Reencuentro!' : `🌉 Piedras de luz: ${s.piedras} de ${PIEDRAS}`)
   if (s.final) L.push(s.final.ganador ? `🏆 Ganó ${n(s.final.ganador)}` : '🏆 Empate: ganaron los dos')
+  L.push('', `_${frase('final', s.turnos + Math.min(PIEDRAS, s.piedras))}_`)
   return L.join('\n')
 }
 
@@ -443,7 +454,24 @@ function despertarAudio() {
 
 const URL_BD = import.meta.env?.VITE_SUPABASE_URL
 const LLAVE_BD = import.meta.env?.VITE_SUPABASE_KEY
-const bd = URL_BD && LLAVE_BD ? createClient(URL_BD, LLAVE_BD, { auth: { persistSession: false } }) : null
+
+// Limpia lo que se pegó en Vercel y detecta las confusiones más comunes.
+export function revisarConexion(url, llave) {
+  const u = String(url ?? '').trim().replace(/^["']|["']$/g, ''), k = String(llave ?? '').trim().replace(/^["']|["']$/g, '')
+  if (!u && !k) return { aviso: '' }
+  if (!u) return { aviso: 'Falta la variable VITE_SUPABASE_URL en Vercel.' }
+  if (!k) return { aviso: 'Falta la variable VITE_SUPABASE_KEY en Vercel.' }
+  let rol = ''
+  try { rol = JSON.parse(atob(k.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).role } catch { /* no es una llave antigua */ }
+  if (k.startsWith('sb_secret_') || rol === 'service_role') return { aviso: 'Pusiste la llave secreta de Supabase y ya quedó expuesta en la página. Bórrala o cámbiala en Supabase, y usa la que empieza con sb_publishable_.' }
+  try {
+    const d = new URL(/^https?:/.test(u) ? u : `https://${u}`)
+    if (d.hostname === 'supabase.com') return { aviso: 'VITE_SUPABASE_URL tiene la dirección del panel. Usa la que termina en .supabase.co.' }
+    return { url: d.origin, llave: k, aviso: '' }
+  } catch { return { aviso: 'VITE_SUPABASE_URL no parece una dirección. Debe verse como https://abcdefgh.supabase.co.' } }
+}
+const conexion = revisarConexion(URL_BD, LLAVE_BD)
+const bd = conexion.url ? createClient(conexion.url, conexion.llave, { auth: { persistSession: false } }) : null
 
 const ERRORES = {
   SALA_NO_EXISTE: 'No encontramos esa sala. Revisa el código con tu pareja.',
@@ -454,6 +482,8 @@ async function rpc(fn, args) {
   const { data, error } = await bd.rpc(fn, args)
   if (error) {
     const clave = Object.keys(ERRORES).find((k) => error.message?.includes(k))
+    if (error.code === 'PGRST202') throw new Error('Supabase está conectado, pero falta ejecutar el archivo esquema.sql en su SQL Editor.')
+    if (/api key|jwt/i.test(error.message ?? '')) throw new Error('Supabase no reconoce la llave. Copia otra vez la publishable key en Vercel y vuelve a desplegar.')
     throw Object.assign(new Error(ERRORES[clave] ?? 'No hay conexión con los reinos. Revisa tu internet e inténtalo otra vez.'), { clave })
   }
   return data
@@ -709,13 +739,13 @@ function Jugador({ estado, rol, activo, enLinea, yo }) {
   const j = estado.jugadores[rol]
   const n = Object.values(estado.planes).filter((p) => p.de === rol).length
   return (
-    <div className={`flex min-w-0 flex-1 items-center gap-2.5 rounded-2xl border p-2 transition ${activo ? 'border-oro bg-[#4a3038]/90' : 'border-white/25 bg-noche/70'}`}>
-      <Retrato rol={rol} className="size-12 lg:size-14" />
+    <div className={`flex min-w-0 flex-1 items-center gap-2.5 rounded-2xl border p-2 bajo:rounded-xl bajo:p-1.5 transition ${activo ? 'border-oro bg-[#4a3038]/90' : 'border-white/25 bg-noche/70'}`}>
+      <Retrato rol={rol} className="size-12 lg:size-14 bajo:size-9" />
       <div className="min-w-0 flex-1">
-        <p className="flex items-center gap-1.5 font-cuento text-lg leading-tight"><span className="truncate">{j.nombre}</span>
+        <p className="flex items-center gap-1.5 font-cuento text-lg leading-tight bajo:text-base bajo:leading-none"><span className="truncate">{j.nombre}</span>
           {enLinea != null && <span title={enLinea ? 'En línea' : 'Sin conexión'} className={`size-2.5 shrink-0 rounded-full ${enLinea ? 'bg-emerald-400' : 'bg-white/30'}`} />}</p>
-        <p className="text-xl font-bold leading-tight tabular-nums text-[#f3d77f]">{j.polvo.toLocaleString('es')} ✨</p>
-        <p className="truncate text-sm leading-tight text-white/75">{yo ? 'Tú · ' : ''}{n} {n === 1 ? 'dominio' : 'dominios'}{j.espera ? ' · en la niebla' : ''}</p>
+        <p className="text-xl font-bold leading-tight tabular-nums text-[#f3d77f] bajo:text-base">{j.polvo.toLocaleString('es')} ✨</p>
+        <p className="truncate text-sm leading-tight text-white/75 bajo:hidden">{yo ? 'Tú · ' : ''}{n} {n === 1 ? 'dominio' : 'dominios'}{j.espera ? ' · en la niebla' : ''}</p>
       </div>
     </div>
   )
@@ -1060,7 +1090,7 @@ async function crearMotor(lienzo, { iconos, alTocar, alFallar }) {
   const reloj = () => (performance.now() - t00) / 1000
   let calma = false, activo = null, vertical = false, meta = null, props = null, tiradaVista, planesVistos = '', nombresVistos = '', cuadro = 0, previo = 0, seguir = false, fuerza = 3
   const casa = () => {
-    const d = vertical ? limitar(14.3 / camara.aspect, 20, 40) : limitar(32 / camara.aspect, 18.5, 26), az = vertical ? 0.04 : 0.5, el = vertical ? 1.02 : 0.56
+    const d = vertical ? limitar(14.3 / camara.aspect, 20, 40) : limitar(32 / camara.aspect, innerHeight <= 540 ? 15.5 : 18.5, 26), az = vertical ? 0.04 : 0.5, el = vertical ? 1.02 : 0.56
     return { p: new T.Vector3(Math.sin(az) * Math.cos(el) * d, Math.sin(el) * d, Math.cos(az) * Math.cos(el) * d), o: new T.Vector3(0, 0, vertical ? 0.4 : 0) }
   }
   const irA = (m, f = 3) => { meta = m; fuerza = f; control.enabled = false }
@@ -1333,13 +1363,14 @@ function NuestrasCartas({ estado, rol, enviar, ocupado, alCerrar }) {
   )
 }
 
-function Ajustes({ juego, silencio, setSilencio, animar, setAnimar, plano, setPlano, falla, alCerrar }) {
+function Ajustes({ juego, silencio, setSilencio, animar, setAnimar, plano, setPlano, falla, verAyuda, alCerrar }) {
   const { sala, salir, setError } = juego
   const [aviso, setAviso] = useState('')
   return (
     <Ventana titulo="Ajustes" alCerrar={alCerrar}>
       <Titulo className="pr-10">Ajustes</Titulo>
       <div className="mt-4 space-y-3">
+        <Boton estilo="claro" className="w-full" icono={Sunrise} onClick={verAyuda}>Cómo se juega</Boton>
         <Boton estilo="claro" className="w-full" icono={silencio ? VolumeX : Volume2} onClick={() => setSilencio(!silencio)}>{silencio ? 'Activar sonido' : 'Silenciar'}</Boton>
         <Boton estilo="claro" className="w-full" icono={Sparkles} onClick={() => setAnimar(!animar)}>{animar ? 'Quitar animaciones' : 'Activar animaciones'}</Boton>
         <Boton estilo="claro" className="w-full" icono={MapIcon} onClick={() => { setPlano(!plano); alCerrar() }}>{plano ? 'Usar tablero 3D' : 'Usar tablero plano'}</Boton>
@@ -1426,6 +1457,8 @@ function Partida({ juego, silencio, setSilencio, animar, setAnimar }) {
   const [ventana, setVentana] = useState(null) // 'libro' | 'cartas' | 'chat' | 'ajustes' | número de casilla
   const [oculta, setOculta] = useState(null)
   const [fiesta, setFiesta] = useState(false)
+  const [luz, setLuz] = useState(null)
+  const [bienvenida, setBienvenida] = useState(() => !leer('dosreinos:bienvenida', false))
   const [plano, setPlano] = useState(() => leer('dosreinos:plano', false))
   const [falla, setFalla] = useState(false)
   const [listo, setListo] = useState(false)
@@ -1447,6 +1480,7 @@ function Partida({ juego, silencio, setSilencio, animar, setAnimar }) {
     const a = antes.current
     antes.current = estado
     if (a === estado) return
+    if (estado.piedras > a.piedras) setLuz(frase('piedra', estado.piedras))
     if (estado.puente && !a.puente) { setFiesta(true); sonar('magia') }
     else if (estado.fase === 'final' && a.fase !== 'final') sonar('magia')
     else if (estado.piedras > a.piedras) sonar('piedra')
@@ -1456,13 +1490,15 @@ function Partida({ juego, silencio, setSilencio, animar, setAnimar }) {
     else if (ROLES.some((r) => estado.jugadores[r].polvo !== a.jugadores[r].polvo)) sonar('moneda')
   }, [estado, moviendo])
 
+  useEffect(() => { if (!luz) return; const t = setTimeout(() => setLuz(null), 6500); return () => clearTimeout(t) }, [luz])
+
   // Chat: los mensajes se dan por leídos mientras la ventana está abierta.
   const chat = estado.chat ?? []
   useEffect(() => { if (ventana === 'chat' && chat.length) { setLeidos(chat.at(-1).id); guardar('dosreinos:leido', chat.at(-1).id) } }, [ventana, chat.length, chat.at(-1)?.id])
   const sinLeer = chat.slice(chat.findIndex((m) => m.id === leidos) + 1).filter((m) => m.de !== rol).length
 
   // Cada casilla abre su mundo: las nubes cubren la vista, cambia la escena y se vuelven a abrir.
-  const quiereCarta = Boolean(P) && !moviendo && !fiesta && oculta !== P.id && ventana == null && estado.fase === 'juego'
+  const quiereCarta = Boolean(P) && !moviendo && !fiesta && !bienvenida && oculta !== P.id && ventana == null && estado.fase === 'juego'
   const destino = typeof ventana === 'number' ? ventana : quiereCarta ? P.casilla ?? estado.jugadores[P.actor].pos : null
   useEffect(() => {
     if (!es3D) { setEscena(destino); setCortina(false); return }
@@ -1484,29 +1520,32 @@ function Partida({ juego, silencio, setSilencio, animar, setAnimar }) {
   const mensaje = moviendo ? `${n(estado.tirada.por)} avanza ${estado.tirada.dados[0] + estado.tirada.dados[1]} casillas…`
     : P ? `${n(P.actor)} ${ACCION[P.tipo]}` : miTurno && enLinea ? 'Es tu turno' : `Turno de ${n(estado.turno)}`
 
+  const verso = moviendo ? null : luz ?? (enLinea && !P && !miTurno ? frase('turno', estado.turnos) : null)
+
   return (
     <div className="min-h-dvh">
       {es3D ? <Mundo3D motorRef={motor} estado={estado} pos={pos} moviendo={moviendo} mundo={escena} rolMundo={P?.actor ?? estado.turno} calma={!animar} alListo={() => setListo(true)} alFallar={() => { setFalla(true); setListo(false) }} alTocar={(i) => setVentana((v) => v ?? i)} />
-        : <div className="grid min-h-dvh place-items-center px-2 pb-28 pt-44 lg:pb-24 lg:pt-4"><div className="w-full max-w-[min(100%,calc(100dvh-120px))]"><Tablero estado={estado} pos={pos} vueltas={vueltas} tirando={moviendo && estado.tirada?.id} alTocar={setVentana} /></div></div>}
+        : <div className="grid min-h-dvh place-items-center px-2 pb-28 pt-44 lg:pb-24 lg:pt-4 bajo:p-2"><div className="w-full max-w-[min(100%,calc(100dvh-120px))] bajo:max-w-[calc(100dvh-16px)]"><Tablero estado={estado} pos={pos} vueltas={vueltas} tirando={moviendo && estado.tirada?.id} alTocar={setVentana} /></div></div>}
 
       {!enMundo && <>
-        <header className="pointer-events-none fixed inset-x-0 top-0 z-20 flex flex-col gap-2 p-2.5 [text-shadow:0_1px_6px_#0b1022] sm:p-4 lg:left-auto lg:w-84">
+        <header className="pointer-events-none fixed inset-x-0 top-0 z-20 flex flex-col gap-2 p-2.5 [text-shadow:0_1px_6px_#0b1022] sm:p-4 lg:left-auto lg:w-84 bajo:left-auto bajo:w-52 bajo:gap-1.5 bajo:p-2 bajo:pr-[max(8px,env(safe-area-inset-right))]">
           <div className="flex items-center">
-            <h1 className="min-w-0 flex-1 truncate font-cuento text-[1.35rem] leading-tight text-[#f7dc8c] lg:text-[1.4rem]">Dos Reinos, Un Destino</h1>
+            <h1 className="min-w-0 flex-1 truncate font-cuento text-[1.35rem] leading-tight text-[#f7dc8c] lg:text-[1.4rem] bajo:text-base">Dos Reinos, Un Destino</h1>
             {enLinea && <span className="grid size-9 place-items-center" title={conectado ? 'Conectado' : 'Reconectando'}>{conectado ? <Wifi size={20} aria-label="Conectado" /> : <WifiOff size={20} className="text-rosa" aria-label="Reconectando" />}</span>}
             <Icono icono={Settings} etiqueta="Ajustes y sonido" className="pointer-events-auto" onClick={() => setVentana('ajustes')} />
           </div>
-          <div className="flex gap-2 lg:flex-col">{ROLES.map((r) => <Jugador key={r} estado={estado} rol={r} activo={estado.turno === r} yo={enLinea && r === rol} enLinea={enLinea ? (r === rol ? conectado : parejaEnLinea) : null} />)}</div>
-          <p className="mx-auto rounded-full bg-noche/65 px-4 py-1 text-center font-cuento text-lg leading-tight text-[#ffeeb8] lg:mr-0">Ronda {ronda(estado)} de {RONDAS}, {Math.min(estado.piedras, PIEDRAS)} de {PIEDRAS} piedras de luz</p>
+          <div className="flex gap-2 lg:flex-col bajo:flex-col bajo:gap-1.5">{ROLES.map((r) => <Jugador key={r} estado={estado} rol={r} activo={estado.turno === r} yo={enLinea && r === rol} enLinea={enLinea ? (r === rol ? conectado : parejaEnLinea) : null} />)}</div>
+          <p className="mx-auto rounded-full bg-noche/65 px-4 py-1 text-center font-cuento text-lg leading-tight text-[#ffeeb8] lg:mr-0 bajo:mr-0 bajo:rounded-xl bajo:px-2.5 bajo:text-sm">Ronda {ronda(estado)} de {RONDAS}, {Math.min(estado.piedras, PIEDRAS)} de {PIEDRAS} piedras de luz</p>
         </header>
 
-        <div className="pointer-events-none fixed inset-x-0 bottom-0 z-20 flex flex-col items-center gap-2 px-2 pb-[max(8px,env(safe-area-inset-bottom))]">
+        <div className="pointer-events-none fixed inset-x-0 bottom-0 z-20 flex flex-col items-center gap-2 px-2 pb-[max(8px,env(safe-area-inset-bottom))] bajo:gap-1 bajo:pl-28 bajo:pr-54">
           {error && <p role="alert" className="rounded-xl bg-vino px-4 py-2 text-lg">{error}</p>}
+          {verso && <p key={verso} className="verso rounded-2xl bg-noche/75 px-4 py-1.5 text-center font-cuento text-lg italic leading-tight text-[#ffe9b8] text-balance">{verso}</p>}
           <div className="flex items-center gap-2">
-            <p role="status" className="rounded-full bg-noche/75 px-5 py-1.5 text-center font-cuento text-xl leading-tight">{mensaje}</p>
+            <p role="status" className="rounded-full bg-noche/75 px-5 py-1.5 text-center font-cuento text-xl leading-tight bajo:px-3.5 bajo:text-base">{mensaje}</p>
             {es3D && <Icono icono={LocateFixed} etiqueta="Centrar el tablero" className="pointer-events-auto bg-noche/75" onClick={() => motor.current?.centrar()} />}
           </div>
-          <nav aria-label="Acciones" className="barra pointer-events-auto flex w-full max-w-3xl gap-1.5 rounded-2xl p-1.5 sm:w-auto sm:gap-2.5 sm:p-2.5">
+          <nav aria-label="Acciones" className="barra lateral pointer-events-auto flex w-full max-w-3xl gap-1.5 rounded-2xl p-1.5 sm:w-auto sm:gap-2.5 sm:p-2.5">
             {P && !moviendo ? <Madera principal icono={Mail} onClick={() => setOculta(null)}>{puedo ? 'Abrir carta' : 'Ver carta'}</Madera>
               : <Madera principal={miTurno && !moviendo} icono={Dices} disabled={!miTurno || moviendo || enviando || (es3D && (!listo || cortina))} onClick={tirar}>Tirar dados</Madera>}
             <Madera icono={BookHeart} aviso={estado.promesas.length} onClick={() => setVentana('libro')} aria-label="Libro de Promesas">Promesas</Madera>
@@ -1517,14 +1556,15 @@ function Partida({ juego, silencio, setSilencio, animar, setAnimar }) {
       </>}
 
       {es3D && listo && !enMundo && !moviendo && <nav aria-label="Casillas del tablero" className="casillas">{TABLERO.map((c, i) => <button key={i} type="button" onClick={() => setVentana(i)}>{c.nombre}</button>)}</nav>}
-      {es3D && <Cortina cerrada={cortina}>{!listo && <p role="status" className="absolute inset-0 grid place-items-center font-cuento text-3xl text-[#4a2d4f]">Cruzando las nubes…</p>}</Cortina>}
+      {es3D && <Cortina cerrada={cortina}>{!listo && <p role="status" className="absolute inset-0 grid place-content-center gap-2 p-6 text-center font-cuento text-3xl text-[#4a2d4f]">Cruzando las nubes…<span className="text-xl italic text-balance">{frase('carga', Math.floor(Date.now() / 60000))}</span></p>}</Cortina>}
 
       {quiereCarta && llego && !(es3D && !listo) && <Evento key={P.id} lado={es3D} estado={estado} puedo={puedo} ocupado={enviando} enviar={enviar} alCerrar={() => setOculta(P.id)} />}
       {typeof ventana === 'number' && llego && <DetalleCasilla lado={es3D} estado={estado} i={ventana} rol={rol} enviar={enviar} ocupado={enviando || moviendo} alCerrar={() => setVentana(null)} />}
       {ventana === 'libro' && <Libro estado={estado} rol={rol} enviar={enviar} alCerrar={() => setVentana(null)} />}
       {ventana === 'cartas' && <NuestrasCartas estado={estado} rol={rol} enviar={enviar} ocupado={enviando} alCerrar={() => setVentana(null)} />}
       {ventana === 'chat' && <Chat estado={estado} rol={rol} enviar={enviar} ocupado={enviando} alCerrar={() => setVentana(null)} />}
-      {ventana === 'ajustes' && <Ajustes juego={juego} silencio={silencio} setSilencio={setSilencio} animar={animar} setAnimar={setAnimar} plano={!es3D} setPlano={cambiarPlano} falla={falla} alCerrar={() => setVentana(null)} />}
+      {ventana === 'ajustes' && <Ajustes juego={juego} silencio={silencio} setSilencio={setSilencio} animar={animar} setAnimar={setAnimar} plano={!es3D} setPlano={cambiarPlano} falla={falla} verAyuda={() => { setVentana(null); setBienvenida(true) }} alCerrar={() => setVentana(null)} />}
+      {bienvenida && <Bienvenida alCerrar={() => { despertarAudio(); setBienvenida(false); guardar('dosreinos:bienvenida', true) }} />}
       {fiesta && <><Destellos /><Ventana titulo="El Gran Reencuentro" ancho="max-w-2xl" alCerrar={() => setFiesta(false)}>
         <Encuentro piedras={PIEDRAS} className="mt-6" />
         <Titulo className="mt-4 text-center">La niebla se disipa</Titulo>
@@ -1548,9 +1588,128 @@ function Encuentro({ piedras, className = '' }) {
   )
 }
 
+// Tarjeta vertical 1080×1920. Lo importante queda lejos de los bordes que tapan TikTok e Instagram.
+async function crearTarjeta(estado) {
+  const W = 1080, H = 1920, c = document.createElement('canvas'), g = c.getContext('2d')
+  c.width = W; c.height = H
+  const cargar = (n) => new Promise((ok, mal) => { const i = new Image(); i.onload = () => ok(i); i.onerror = mal; i.src = `/figuras/${n}.webp` })
+  const nombresImg = ['nube1', 'nube2', 'nube3', 'princesa', 'principe', 'palacio', 'palacio-azul', 'reencuentro']
+  const [lista] = await Promise.all([Promise.all(nombresImg.map(cargar)), ...['400 60px "IM Fell DW Pica"', 'italic 400 60px "IM Fell DW Pica"', '700 40px "Alegreya Sans"'].map((f) => document.fonts.load(f))])
+  const im = Object.fromEntries(nombresImg.map((n, i) => [n, lista[i]]))
+  const { ganador, decreto } = estado.final, n = Math.min(PIEDRAS, estado.piedras)
+  const nombre = (r) => estado.jugadores[r].nombre
+  const dibujar = (i, x, y, w, op = 1) => { g.globalAlpha = op; g.drawImage(i, x, y, w, w * i.height / i.width); g.globalAlpha = 1 }
+  // Escribe centrado, parte en líneas y reduce la letra hasta que quepa. Devuelve la última altura usada.
+  const texto = (t, y, { fuente = '"IM Fell DW Pica"', estilo = '', tam = 60, ancho = 860, max = 2, color = '#fff3cf', alto = 1.12, sombra = true, centro = false }) => {
+    let lineas
+    for (; ; tam -= 2) {
+      g.font = `${estilo} ${tam}px ${fuente}`; lineas = ['']
+      for (let p of t.split(' ')) {
+        while (g.measureText(p).width > ancho && p.length > 1) { let k = p.length; while (k > 1 && g.measureText(p.slice(0, k)).width > ancho) k--; if (lineas.at(-1)) lineas.push(''); lineas[lineas.length - 1] = p.slice(0, k); lineas.push(''); p = p.slice(k) }
+        const u = lineas.at(-1), j = u ? `${u} ${p}` : p
+        if (g.measureText(j).width <= ancho) lineas[lineas.length - 1] = j; else lineas.push(p)
+      }
+      if (lineas.length <= max || tam <= 28) break
+    }
+    if (centro) y -= (lineas.length - 1) * tam * alto / 2
+    g.fillStyle = color; g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = sombra ? '#0b1022cc' : 'transparent'; g.shadowBlur = 16
+    lineas.forEach((l, k) => g.fillText(l, W / 2, y + k * tam * alto)); g.shadowColor = 'transparent'; g.shadowBlur = 0
+    return y + (lineas.length - 1) * tam * alto
+  }
+
+  const cielo = g.createLinearGradient(0, 0, 0, H); cielo.addColorStop(0, '#0d1236'); cielo.addColorStop(0.5, '#4a3a70'); cielo.addColorStop(1, '#d99a92'); g.fillStyle = cielo; g.fillRect(0, 0, W, H)
+  for (let k = 0; k < 130; k++) { g.fillStyle = k % 4 ? '#ffffffb0' : '#ffe08a'; g.beginPath(); g.arc((k * 617.3) % W, (k * 389.1) % 1250, 1.2 + (k % 3), 0, 7); g.fill() }
+  for (const [k, x, y, w] of [[1, -260, 60, 700], [2, 620, -10, 760], [3, -300, 900, 800], [1, 660, 980, 760], [2, -240, 1420, 900], [3, 380, 1520, 1000], [1, -200, 1700, 900], [2, 460, 1730, 900]]) dibujar(im[`nube${k}`], x, y, w, 0.95)
+  const velo = g.createLinearGradient(0, 0, 0, H); for (const [k, v] of [[0, '#0d1236cc'], [0.2, '#0d123699'], [0.32, '#0d123600'], [0.6, '#1d153c40'], [0.85, '#1d153ca0'], [1, '#1d153cc0']]) velo.addColorStop(k, v); g.fillStyle = velo; g.fillRect(0, 0, W, H)
+  g.strokeStyle = '#e3c15c'; g.lineWidth = 5; g.strokeRect(34, 34, W - 68, H - 68); g.lineWidth = 2; g.strokeRect(50, 50, W - 100, H - 100)
+
+  texto('Dos Reinos, Un Destino', 210, { tam: 58, max: 1, color: '#f7dc8c' })
+  texto(ganador ? `La corona es de ${nombre(ganador)}` : 'Los dos comparten la corona', 315, { tam: 88, max: 1, ancho: 900 })
+
+  // Escena: el abrazo si el puente está completo; si no, cada quien en su reino.
+  const ex = 100, ey = 395, ew = 880, eh = 586
+  g.save(); g.beginPath(); g.roundRect(ex, ey, ew, eh, 34); g.clip()
+  if (estado.puente) g.drawImage(im.reencuentro, ex, ey, ew, eh)
+  else {
+    const f = g.createLinearGradient(0, ey, 0, ey + eh); f.addColorStop(0, '#1a1d4d'); f.addColorStop(1, '#e0a296'); g.fillStyle = f; g.fillRect(ex, ey, ew, eh)
+    dibujar(im.palacio, ex + 10, ey + 90, 290); dibujar(im['palacio-azul'], ex + ew - 300, ey + 90, 290); dibujar(im.nube1, ex - 60, ey + 290, 560); dibujar(im.nube3, ex + 380, ey + 330, 580)
+    const paso = n * 12; dibujar(im.princesa, ex + 170 + paso, ey + 150, 230); dibujar(im.principe, ex + ew - 400 - paso, ey + 150, 225); dibujar(im.nube2, ex + 120, ey + 430, 640)
+  }
+  g.restore(); g.strokeStyle = '#e3c15c'; g.lineWidth = 7; g.beginPath(); g.roundRect(ex, ey, ew, eh, 34); g.stroke()
+
+  // Medallón de quien gana (o de los dos si hubo empate)
+  const med = ganador ? [ganador] : ROLES
+  med.forEach((r, k) => {
+    const x = W / 2 + (med.length > 1 ? (k ? 105 : -105) : 0), y = 985, R = 96
+    g.fillStyle = '#e3c15c'; g.beginPath(); g.arc(x, y, R + 9, 0, 7); g.fill()
+    g.save(); g.beginPath(); g.arc(x, y, R, 0, 7); g.clip(); const f = g.createLinearGradient(0, y - R, 0, y + R); f.addColorStop(0, '#4d62a0'); f.addColorStop(1, '#1b2747'); g.fillStyle = f; g.fillRect(x - R, y - R, 2 * R, 2 * R)
+    const i = im[r], w = 330; g.drawImage(i, x - w * (r === 'princesa' ? 0.55 : 0.47), y - R + (r === 'princesa' ? 4 : -44), w, w * i.height / i.width); g.restore()
+  })
+
+  // Puente con sus piedras
+  const luz = new Set(ORDEN.slice(0, n)), px = (t) => 190 + 700 * t, py = (t) => 1245 - 260 * t * (1 - t)
+  for (let k = 0; k < PIEDRAS; k++) {
+    const t = (k + 0.5) / PIEDRAS, on = luz.has(k)
+    g.save(); g.translate(px(t), py(t)); g.rotate(Math.atan2(-260 * (1 - 2 * t), 700)); g.shadowColor = '#ffcf4d'; g.shadowBlur = on ? 30 : 0; g.fillStyle = on ? '#ffe08a' : '#6f6a8c'; g.strokeStyle = on ? '#fff6d0' : '#3b3658'; g.lineWidth = 3; g.beginPath(); g.roundRect(-32, -19, 64, 38, 10); g.fill(); g.shadowBlur = 0; g.stroke(); g.restore()
+  }
+  texto(estado.puente ? '¡Puente del Reencuentro completo!' : `Puente del Reencuentro: ${n} de ${PIEDRAS} piedras`, 1300, { fuente: '"Alegreya Sans"', estilo: '700', tam: 44, max: 1 })
+
+  // Decreto Real en pergamino
+  const q = g.createLinearGradient(130, 1360, 950, 1640); q.addColorStop(0, '#fdf8ea'); q.addColorStop(1, '#e2d1a4'); g.shadowColor = '#0008'; g.shadowBlur = 26; g.fillStyle = q; g.beginPath(); g.roundRect(130, 1360, 820, 280, 24); g.fill(); g.shadowBlur = 0; g.shadowColor = 'transparent'
+  g.strokeStyle = '#a88422'; g.lineWidth = 3; g.beginPath(); g.roundRect(144, 1374, 792, 252, 16); g.stroke()
+  texto('Decreto Real', 1418, { tam: 46, max: 1, color: '#6b1d2f', sombra: false })
+  texto(decreto || 'Aún por sellar', 1530, { estilo: 'italic', tam: 58, ancho: 720, max: 3, color: '#33241b', sombra: false, centro: true })
+  texto(frase('final', estado.turnos + n), 1712, { estilo: 'italic', tam: 46, ancho: 800, max: 2 })
+  return new Promise((ok, mal) => c.toBlob((b) => (b ? ok(b) : mal(new Error('sin imagen'))), 'image/png'))
+}
+
+function Tarjeta({ estado, alCerrar }) {
+  const [foto, setFoto] = useState(null)
+  const [aviso, setAviso] = useState('Pintando su tarjeta…')
+  useEffect(() => {
+    let vivo = true, url
+    crearTarjeta(estado).then((b) => { if (!vivo) return; url = URL.createObjectURL(b); setFoto({ url, archivo: new File([b], 'dos-reinos-victoria.png', { type: 'image/png' }) }); setAviso('') })
+      .catch(() => vivo && setAviso('No se pudo crear la imagen. Cierra esta ventana e inténtalo otra vez.'))
+    return () => { vivo = false; if (url) URL.revokeObjectURL(url) }
+  }, [estado.final.decreto])
+  const puedeCompartir = foto && navigator.canShare?.({ files: [foto.archivo] })
+  return (
+    <Ventana titulo="Tarjeta de Victoria" alCerrar={alCerrar} ancho="max-w-sm bajo:max-w-2xl">
+      <Titulo className="pr-10">Tarjeta de Victoria</Titulo>
+      <div className="mt-3 gap-5 bajo:flex">
+        {foto ? <img src={foto.url} alt="Tarjeta con quien ganó, el puente y el Decreto Real" className="mx-auto max-h-[52dvh] rounded-xl shadow-lg bajo:max-h-[68dvh]" /> : <p role="status" className="py-10 text-center text-lg">{aviso}</p>}
+        {foto && <div className="mt-4 flex-1 space-y-2.5">
+          {!estado.final.decreto && <p className="leading-snug">Cuando se selle el Decreto Real, también aparecerá aquí.</p>}
+          <a href={foto.url} download="dos-reinos-victoria.png" className={`inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full border px-5 py-2 text-lg font-bold ${ESTILOS.oro}`}><Download size={19} aria-hidden="true" />Descargar imagen</a>
+          {puedeCompartir && <Boton estilo="vino" icono={Share2} className="w-full" onClick={() => navigator.share({ files: [foto.archivo] }).catch(() => {})}>Compartir en historias</Boton>}
+        </div>}
+      </div>
+    </Ventana>
+  )
+}
+
+// Bienvenida: tres pasos y a jugar.
+function Bienvenida({ alCerrar }) {
+  const pasos = [
+    [<span key="d" className="flex gap-1.5" style={{ '--d': '30px' }}><Dado valor={5} vueltas={0} /><Dado valor={3} vueltas={0} /></span>, 'Tira los dados'],
+    [<span key="c" className="flex items-end"><img src="/figuras/torreta.webp" alt="" className="h-14" /><img src="/figuras/buho.webp" alt="" className="-ml-1 h-12" /></span>, 'Compra planes o responde cartas'],
+    [<svg key="p" viewBox="0 0 90 44" className="w-20" aria-hidden="true">{[0, 1, 2, 3, 4].map((k) => { const t = (k + 0.5) / 5; return <rect key={k} x="-7.5" y="-5" width="15" height="10" rx="3" transform={`translate(${6 + 78 * t} ${36 - 88 * t * (1 - t)}) rotate(${Math.atan2(-88 * (1 - 2 * t), 78) * 57.3})`} className="piedra luz" stroke="#b8860b" /> })}</svg>, 'Enciendan juntos el puente'],
+  ]
+  return (
+    <Ventana titulo="Bienvenida" alCerrar={alCerrar} ancho="max-w-md bajo:max-w-2xl">
+      <Titulo className="px-9 text-center text-balance">Su aventura empieza aquí</Titulo>
+      <ol className="my-5 space-y-2 bajo:my-3 bajo:grid bajo:grid-cols-3 bajo:gap-2 bajo:space-y-0">{pasos.map(([dibujo, t], i) => (
+        <li key={t} className="flex items-center gap-4 rounded-xl bg-[#d4af372e] p-3 bajo:flex-col bajo:gap-2 bajo:text-center"><span className="grid h-14 w-24 shrink-0 place-items-center" aria-hidden="true">{dibujo}</span><span className="font-cuento text-xl leading-tight bajo:text-lg">{i + 1}. {t}</span></li>
+      ))}</ol>
+      <Boton className="w-full" onClick={alCerrar}>¡A jugar!</Boton>
+    </Ventana>
+  )
+}
+
 function Final({ juego }) {
   const { estado, enviar, enviando, sala, salir, error } = juego
   const [libro, setLibro] = useState(false)
+  const [tarjeta, setTarjeta] = useState(false)
   const { ganador, decreto, motivo } = estado.final
   const n = (r) => estado.jugadores[r].nombre
   const rol = sala.modo === 'linea' ? sala.rol : ganador ?? 'princesa'
@@ -1568,13 +1727,16 @@ function Final({ juego }) {
         {decreto ? <p className="mt-5 text-center text-lg">Decreto Real:<br /><span className="font-cuento text-2xl italic wrap-anywhere">{decreto}</span></p>
           : !ganador || rol === ganador ? <Escribir etiqueta={ganador ? `Decreto Real de ${n(ganador)}: elige la próxima cita` : 'Decreto Real: elijan juntos la próxima cita'} ejemplo="Nuestra próxima cita será…" boton="Sellar decreto" ocupado={enviando} alEnviar={(texto) => enviar({ tipo: 'DECRETO', por: rol, texto })} />
             : <p className="mt-5 text-center text-lg" role="status">{n(ganador)} está escribiendo su Decreto Real…</p>}
-        <div className="mt-6 grid gap-2.5 sm:grid-cols-2">
+        <p className="mt-5 text-center font-cuento text-xl italic text-vino text-balance">{frase('final', estado.turnos + Math.min(PIEDRAS, estado.piedras))}</p>
+        <div className="mt-5 grid gap-2.5 sm:grid-cols-2">
+          <Boton icono={ImageDown} onClick={() => setTarjeta(true)} className="sm:col-span-2">Crear Tarjeta de Victoria</Boton>
           <Boton icono={BookHeart} estilo="vino" onClick={() => setLibro(true)} className="sm:col-span-2">Abrir el Libro de Promesas</Boton>
           <Boton estilo="claro" disabled={enviando} onClick={() => window.confirm('La nueva partida empieza con el Libro de Promesas en blanco. ¿Ya lo copiaron?') && enviar({ tipo: 'REVANCHA', por: rol })}>Jugar otra vez</Boton>
           <Boton estilo="claro" onClick={salir}>Volver al inicio</Boton>
         </div>
         {error && <p role="alert" className="mt-3 text-center font-bold text-vino">{error}</p>}
       </div>
+      {tarjeta && <Tarjeta estado={estado} alCerrar={() => setTarjeta(false)} />}
       {libro && <Libro estado={estado} rol={rol} enviar={enviar} alCerrar={() => setLibro(false)} />}
     </main>
   )
@@ -1589,7 +1751,7 @@ function Espera({ juego }) {
   return (
     <main className="mx-auto grid min-h-dvh max-w-lg place-items-center p-3">
       <div className="pergamino marco w-full rounded-2xl p-6 text-center shadow-2xl sm:p-8">
-        <Encuentro piedras={0} className="rounded-lg" />
+        <Encuentro piedras={0} className="rounded-lg bajo:hidden" />
         {!estado ? <p className="mt-6 text-lg" role="status">Abriendo la sala…</p> : falta ? (
           <form className="mt-5 space-y-3 text-left" onSubmit={(e) => { e.preventDefault(); enviar({ tipo: 'ENTRAR', nombre }) }}>
             <label className="block font-bold">Tu nombre<input className={`${CAMPO} mt-1 font-normal`} maxLength={20} value={nombre} onChange={(e) => setNombre(e.target.value)} /></label>
@@ -1598,7 +1760,8 @@ function Espera({ juego }) {
         ) : <>
           <Titulo className="mt-5">Tu sala está lista</Titulo>
           <p className="mt-1 text-lg">Comparte este código. La partida empieza sola cuando entre tu pareja.</p>
-          <p className="my-5 select-all rounded-xl border-2 border-dashed border-[#a88422] py-3 text-4xl font-bold tracking-[.25em] indent-[.25em]">{sala.codigo}</p>
+          <p className="mt-2 font-cuento text-xl italic text-vino">{frase('sala', sala.codigo.charCodeAt(0))}</p>
+          <p className="my-4 select-all rounded-xl border-2 border-dashed border-[#a88422] py-3 text-4xl font-bold tracking-[.25em] indent-[.25em]">{sala.codigo}</p>
           <div className="flex flex-wrap gap-2">
             <Boton icono={Copy} className="flex-1" onClick={() => copiar(enlace)}>Copiar invitación</Boton>
             {navigator.share && <Boton icono={Share2} estilo="claro" onClick={() => navigator.share({ title: 'Dos Reinos, Un Destino', text: 'Te espero al otro lado del puente', url: enlace }).catch(() => {})}>Compartir</Boton>}
@@ -1646,11 +1809,11 @@ function Inicio({ juego }) {
   const volver = <Boton estilo="claro" icono={ArrowLeft} className="w-full" onClick={() => ir('menu')}>Volver</Boton>
 
   return (
-    <main className="mx-auto grid min-h-dvh max-w-6xl items-center gap-5 p-4 py-6 lg:grid-cols-[1.15fr_1fr] lg:gap-12 lg:p-8">
+    <main className="mx-auto grid min-h-dvh max-w-6xl items-center gap-5 p-4 py-6 lg:grid-cols-[1.15fr_1fr] lg:gap-12 lg:p-8 bajo:grid-cols-2 bajo:gap-5 bajo:py-3">
       <div className="text-center">
         <h1 className="font-cuento text-[clamp(2.4rem,7vw,4.6rem)] leading-[.98] text-[#f9dd86] [text-shadow:0_2px_14px_#0d1236]">Dos Reinos,<br />Un Destino</h1>
         <p className="mt-2 text-lg text-balance [text-shadow:0_1px_8px_#0d1236,0_0_3px_#0d1236] sm:text-xl">Monopoly para Enamorados a Distancia</p>
-        <Encuentro piedras={0} className="libre mx-auto mt-2 max-lg:max-w-88" />
+        <Encuentro piedras={0} className="libre mx-auto mt-2 max-lg:max-w-88 bajo:max-w-60" />
       </div>
       <div className="pergamino marco rounded-2xl p-6 shadow-2xl sm:p-8">
         {vista === 'menu' && <div className="space-y-3">
@@ -1660,7 +1823,7 @@ function Inicio({ juego }) {
           <Boton className="w-full" estilo={previa.sala ? 'vino' : 'oro'} icono={Sparkles} onClick={() => ir(bd ? 'crear' : 'config')}>Crear sala</Boton>
           <Boton className="w-full" estilo="vino" icono={Mail} onClick={() => ir(bd ? 'unirse' : 'config')}>Unirse con código</Boton>
           <div className="border-t border-[#a88422]/40 pt-3">
-            {previa.local && previa.local.fase !== 'final' && <Boton className="mb-2 w-full" estilo="claro" onClick={() => abrirLocal(previa.local)}>Continuar en este dispositivo</Boton>}
+            {previa.local && <Boton className="mb-2 w-full" estilo="claro" onClick={() => abrirLocal(previa.local)}>{previa.local.fase === 'final' ? 'Ver nuestra victoria' : 'Continuar en este dispositivo'}</Boton>}
             <Boton className="w-full" estilo="claro" icono={Users} onClick={() => ir('local')}>Jugar en una sola pantalla</Boton>
           </div>
         </div>}
@@ -1683,11 +1846,12 @@ function Inicio({ juego }) {
 const Configurar = ({ volver }) => (
   <div className="space-y-3">
     <Titulo>Falta conectar los reinos</Titulo>
-    <p className="text-lg leading-snug">Las salas necesitan una base de datos gratuita de Supabase. Se configura una sola vez:</p>
+    {conexion.aviso ? <p role="alert" className="rounded-lg bg-vino p-3 text-lg leading-snug text-pergamino">{conexion.aviso}</p>
+      : <p className="text-lg leading-snug">Las salas necesitan una base de datos gratuita de Supabase. Se configura una sola vez:</p>}
     <ol className="list-decimal space-y-2 pl-6 leading-snug marker:font-bold">
       <li>Crea un proyecto en <b>supabase.com</b>.</li>
       <li>En <b>SQL Editor</b>, pega el contenido de <code>supabase/esquema.sql</code> y pulsa <b>Run</b>.</li>
-      <li>Copia la URL del proyecto y la llave pública (<i>publishable</i> o <i>anon</i>). Nunca uses la llave secreta.</li>
+      <li>Arriba, pulsa <b>Connect</b> y copia la URL del proyecto y la <i>publishable key</i>. Nunca uses la llave secreta.</li>
       <li>En Vercel, abre <b>Settings → Environment Variables</b> y agrega <code>VITE_SUPABASE_URL</code> y <code>VITE_SUPABASE_KEY</code>.</li>
       <li>Vuelve a desplegar con <b>Redeploy</b>.</li>
     </ol>

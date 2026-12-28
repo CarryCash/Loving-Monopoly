@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { META, TABLERO, MAZOS, jugar, nuevaPartida, renta, resumen } from '../src/App.jsx'
+import { META, TABLERO, MAZOS, jugar, nuevaPartida, renta, resumen, revisarConexion } from '../src/App.jsx'
 
 const partida = () => { const s = jugar(nuevaPartida({ princesa: 'Ana' }), { tipo: 'ENTRAR', por: 'principe', nombre: 'Leo' }); s.turno = 'princesa'; return s }
 const ir = (s, casilla) => { // coloca a quien juega para caer justo en la casilla con un 1+1
@@ -104,4 +104,19 @@ it('el chat guarda los últimos 50 mensajes y pasa a la revancha', () => {
   expect(s.chat).toHaveLength(50)
   expect(s.chat.at(-1)).toMatchObject({ de: 'principe', texto: 'hola 54' })
   expect(jugar(s, { tipo: 'CHAT', por: 'princesa', texto: '   ' })).toBe(s)
+})
+
+describe('conexión con Supabase', () => {
+  const jwt = (role) => `x.${Buffer.from(JSON.stringify({ role })).toString('base64url')}.y`
+  it('limpia lo que se pegó', () => {
+    expect(revisarConexion(' https://abc.supabase.co/rest/v1/ ', '"sb_publishable_1"')).toMatchObject({ url: 'https://abc.supabase.co', llave: 'sb_publishable_1' })
+    expect(revisarConexion('abc.supabase.co', jwt('anon')).url).toBe('https://abc.supabase.co')
+    expect(revisarConexion(undefined, undefined)).toEqual({ aviso: '' })
+  })
+  it('avisa de las confusiones y nunca acepta la llave secreta', () => {
+    for (const k of ['sb_secret_1', jwt('service_role')]) { const c = revisarConexion('https://abc.supabase.co', k); expect(c.url).toBeUndefined(); expect(c.aviso).toMatch(/secreta/) }
+    expect(revisarConexion('https://supabase.com/dashboard/project/abc', 'sb_publishable_1').aviso).toMatch(/panel/)
+    expect(revisarConexion('hola mundo', 'sb_publishable_1').aviso).toMatch(/dirección/)
+    expect(revisarConexion('https://abc.supabase.co', '').aviso).toMatch(/KEY/)
+  })
 })

@@ -1,5 +1,8 @@
 @import 'tailwindcss';
 
+/* Celular acostado: poca altura */
+@custom-variant bajo (@media (orientation: landscape) and (max-height: 540px));
+
 @theme {
   --color-noche: #0f172a;
   --color-noche2: #1b2747;
@@ -104,6 +107,14 @@ button:disabled { cursor: not-allowed; }
 dialog { margin: auto; padding: 0; border: 0; background: none; color: inherit; max-width: none; max-height: none; overflow: visible; }
 dialog.lado { position: fixed; z-index: 40; inset: auto 0 max(10px, env(safe-area-inset-bottom)) 0; }
 @media (min-width: 1024px) { dialog.lado { inset: 0 4vw 0 auto; height: fit-content; margin-block: auto; } }
+@media (orientation: landscape) and (max-height: 540px) {
+  dialog.lado { inset: 0 max(8px, env(safe-area-inset-right)) 0 auto; height: fit-content; margin-block: auto; }
+  dialog.lado > div { padding: 14px 18px; zoom: .84; max-height: calc((100dvh - 16px) / .84); width: min(480px, 54vw); }
+  dialog:not(.lado) > div { max-height: calc(100dvh - 16px); padding: 20px; }
+  .lateral { position: fixed; left: max(8px, env(safe-area-inset-left)); top: 50%; translate: 0 -50%; flex-direction: column; width: 96px; padding: 6px; gap: 6px; }
+  .lateral .madera { flex-direction: column; gap: 2px; min-height: 52px; padding: 5px 4px; font-size: .92rem; }
+}
+.verso { animation: abrir .6s ease-out; }
 dialog::backdrop { background: #070b18b8; }
 dialog[open] > div { animation: abrir .38s cubic-bezier(.2,.9,.3,1.1); }
 dialog.carta[open] > div { animation: carta .6s cubic-bezier(.2,.9,.3,1.05); transform-origin: 50% 0; }

@@ -6,6 +6,7 @@ Un juego de mesa de cuento de hadas para enamorados a distancia. Cada persona ju
 
 - **Gira** el tablero arrastrando y **acércalo** con dos dedos o la rueda. El botón redondo lo vuelve a centrar.
 - **Toca una casilla** para cruzar las nubes y visitar su mundo. Al caer en ella también viajas ahí.
+- Funciona con el celular **vertical u horizontal**; se acomoda al girarlo.
 - El **chat** aparece en las partidas en línea.
 - Si un dispositivo no puede con el 3D, el juego cambia solo al tablero plano. También se elige en **Ajustes**.
 
@@ -18,6 +19,7 @@ Un juego de mesa de cuento de hadas para enamorados a distancia. Cada persona ju
 - Gana quien llegue a 2,500 ✨ o tenga más riqueza tras 15 rondas. Quien gana dicta el **Decreto Real**.
 - Cualquier carta se puede cambiar una vez o saltar, sin castigo.
 - En **Cartas** pueden agregar sus propios retos y preguntas.
+- Al terminar, **Crear Tarjeta de Victoria** genera una imagen vertical 9:16 para historias o TikTok.
 - El **Libro de Promesas** guarda todo y se copia listo para WhatsApp.
 
 ## Ponerlo en internet gratis
@@ -28,9 +30,11 @@ Se hace una sola vez. Solo una persona de la pareja necesita estas cuentas.
 
 1. Entra a [supabase.com](https://supabase.com), crea una cuenta y pulsa **New project**. Elige una región cercana.
 2. Abre **SQL Editor**, pega todo el contenido de [`supabase/esquema.sql`](supabase/esquema.sql) y pulsa **Run**.
-3. En la configuración del proyecto (**Project Settings**), copia dos datos:
+3. Arriba en tu proyecto pulsa **Connect** y copia dos datos:
    - la **URL del proyecto**, parecida a `https://abcdefgh.supabase.co`
-   - la **llave pública**, llamada *publishable* (`sb_publishable_…`) o *anon*
+   - la **publishable key**, que empieza con `sb_publishable_`
+
+   Si no ves la llave ahí, está en **Settings → API Keys**. Si solo aparece la antigua llave `anon`, pulsa **Create new API keys**. La URL también está en **Integrations → Data API**.
 
 > **Nunca** uses la llave *secret* ni *service_role* en este juego. La llave pública sí puede verse en el navegador: la tabla está cerrada y cada sala exige su código y la llave secreta de cada jugador.
 
@@ -56,6 +60,8 @@ Abran el enlace, uno pulsa **Crear sala** y comparte la invitación. Si alguien 
 ## Si algo falla
 
 - **"Falta conectar los reinos"**: faltan las variables en Vercel, o falta volver a desplegar.
+- **Un aviso sobre la llave o la dirección**: el juego detectó que se pegó el dato equivocado en Vercel. Corrígelo y vuelve a desplegar.
+- **"Falta ejecutar el archivo esquema.sql"**: repite el paso 2 de Supabase.
 - **"No hay conexión con los reinos"**: revisa que hayas ejecutado el SQL. Los proyectos gratuitos de Supabase se pausan tras un tiempo sin uso; se reactivan desde su panel.
 - **No se ven animaciones**: tu sistema las tiene reducidas. Actívalas en **Ajustes → Activar animaciones**.
 
