@@ -26,6 +26,7 @@ it('800 partidas al azar terminan sin errores y con cuentas sanas', () => {
       expect(n).not.toBe(s)
       s = n
       for (const r of ROLES) if (!(s.jugadores[r].polvo >= 0) || !(riqueza(s, r) >= 0)) throw new Error('saldo inválido')
+      for (const r of ROLES) { const c = s.cuentas.filter((x) => x.r === r); if (1000 + c.reduce((t, x) => t + x.monto, 0) !== s.jugadores[r].polvo || (c.length && c.at(-1).saldo !== s.jugadores[r].polvo)) throw new Error('las cuentas no cuadran') }
       if (s.piedras > PIEDRAS) throw new Error('piedras de más')
     }
     puentes += s.puente; metas += s.final.motivo === 'meta'; piedras += s.piedras; rondas += Math.min(RONDAS, s.turnos / 2)

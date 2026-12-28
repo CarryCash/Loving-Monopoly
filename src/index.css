@@ -136,3 +136,26 @@ dialog.carta[open] > div { animation: carta .6s cubic-bezier(.2,.9,.3,1.05); tra
 /* Lista de casillas para teclado y lector de pantalla: solo se ve la que tiene el foco. */
 .casillas button { position: fixed; z-index: 30; left: 12px; bottom: 120px; opacity: 0; pointer-events: none; }
 .casillas button:focus-visible { opacity: 1; padding: 10px 18px; border-radius: 99px; background: var(--color-pergamino); color: var(--color-tinta); font-weight: 700; }
+
+/* Escrituras, billetes y dados, como en el juego de mesa */
+.escritura { overflow: hidden; color: #1f1712; background: #fffdf5; border: 2px solid #33241b; outline: 5px solid #fffdf5; border-radius: 6px; margin: 5px; box-shadow: 0 0 0 6px #0002, 0 5px 14px #0005; }
+.pergamino .escritura { margin-top: 5px; }
+/* Los botones quedan siempre a la vista aunque la escritura sea más alta que la ventana. */
+.acciones { position: sticky; bottom: -24px; z-index: 2; display: flex; flex-wrap: wrap; gap: 8px; margin: 12px -10px -14px; padding: 10px 10px 14px; background: linear-gradient(#f3ecd900, #f3ecd9 14px); }
+.acciones > button { flex: 1 1 170px; width: auto; }
+.escritura-banda { margin: 5px 5px 3px; padding: 6px 10px; border: 2px solid #33241b; color: #fff; text-align: center; }
+.sellada { position: fixed; z-index: 55; left: 50%; top: 44%; width: min(300px, 78vw); translate: -50% -50%; pointer-events: none; animation: entregar 3.2s cubic-bezier(.2,.8,.3,1) both; }
+.cera { position: absolute; right: -6px; bottom: 34px; padding: 6px 16px; rotate: -14deg; font: 400 1.7rem var(--font-cuento); color: #fff3cf; background: #a31f35; border: 3px double #ffd9a0; border-radius: 10px; box-shadow: 0 4px 12px #0007; animation: sellar .45s .55s cubic-bezier(.3,1.6,.5,1) both; }
+.billetes { position: fixed; z-index: 58; inset: max(10px, env(safe-area-inset-top)) 0 auto; display: grid; justify-items: center; gap: 6px; pointer-events: none; }
+.billete { display: flex; align-items: center; gap: 12px; width: min(310px, 88vw); padding: 7px 14px; border-radius: 6px; color: #16301f; background: repeating-linear-gradient(115deg, #0000 0 7px, #ffffff38 7px 9px), #bfe0b8; border: 2px solid #2d6b41; outline: 1px solid #2d6b41; outline-offset: -6px; box-shadow: 0 5px 16px #0008; animation: abrir .45s cubic-bezier(.2,.9,.3,1.2); }
+.billete.sale { color: #451019; background: repeating-linear-gradient(115deg, #0000 0 7px, #ffffff38 7px 9px), #f0c4bd; border-color: #8c2f45; outline-color: #8c2f45; }
+.resultado { display: flex; align-items: center; gap: 12px; padding: 10px 18px 10px 12px; border-radius: 18px; color: #ffe9b0; background: #0f172ae0; border: 1px solid #d4af37; animation: abrir .3s ease-out; }
+.cara-dado { display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); width: 62px; height: 62px; padding: 8px; border-radius: 13px; background: #fff; box-shadow: inset 0 -4px 6px #0002, 0 3px 8px #0007; }
+.cara-dado i { width: 13px; height: 13px; margin: auto; border-radius: 50%; background: #14101c; }
+.cara-dado i.as { width: 20px; height: 20px; background: #c01733; }
+@media (orientation: landscape) and (max-height: 540px) {
+  .cara-dado { width: 46px; height: 46px; padding: 6px; border-radius: 10px; } .cara-dado i { width: 10px; height: 10px; } .cara-dado i.as { width: 15px; height: 15px; }
+  .resultado { padding: 6px 12px 6px 8px; } .sellada { zoom: .85; }
+}
+@keyframes entregar { 0% { opacity: 0; transform: translateY(40vh) rotate(9deg) scale(.6); } 14%, 82% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-45vh) scale(.3); } }
+@keyframes sellar { from { opacity: 0; scale: 2.4; } }

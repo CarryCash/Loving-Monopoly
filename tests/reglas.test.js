@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { META, TABLERO, MAZOS, jugar, nuevaPartida, renta, resumen, revisarConexion } from '../src/App.jsx'
+import { CARTAS, META, TABLERO, cartasDe, riqueza, textoCarta, valesDe, jugar, nuevaPartida, renta, resumen, revisarConexion } from '../src/App.jsx'
 
 const partida = () => { const s = jugar(nuevaPartida({ princesa: 'Ana' }), { tipo: 'ENTRAR', por: 'principe', nombre: 'Leo' }); s.turno = 'princesa'; return s }
 const ir = (s, casilla) => { // coloca a quien juega para caer justo en la casilla con un 1+1
@@ -14,7 +14,8 @@ describe('tablero', () => {
     const n = (t) => TABLERO.filter((c) => c.tipo === t).length
     expect([TABLERO.length, n('plan'), n('buho'), n('oraculo'), n('portal')]).toEqual([20, 8, 3, 3, 2])
     expect([0, 5, 10, 15].map((i) => TABLERO[i].tipo)).toEqual(['salida', 'torre', 'jardin', 'hechizo'])
-    expect(Math.min(MAZOS.buho.length, MAZOS.oraculo.length)).toBeGreaterThanOrEqual(15)
+    for (const modo of ['linea', 'local']) for (const m of ['buho', 'oraculo', 'torre']) expect(cartasDe(m, modo).length).toBeGreaterThanOrEqual(20)
+    for (const c of TABLERO.filter((x) => x.precio)) expect([c.vales.length, c.juntos.length]).toEqual([4, 4])
   })
 })
 
@@ -118,5 +119,60 @@ describe('conexión con Supabase', () => {
     expect(revisarConexion('https://supabase.com/dashboard/project/abc', 'sb_publishable_1').aviso).toMatch(/panel/)
     expect(revisarConexion('hola mundo', 'sb_publishable_1').aviso).toMatch(/dirección/)
     expect(revisarConexion('https://abc.supabase.co', '').aviso).toMatch(/KEY/)
+  })
+})
+
+describe('cartas sin repetir', () => {
+  const caerEn = (s, casilla) => resp(ir(s, casilla), 'SI')
+  it('no hay textos duplicados', () => {
+    const todos = Object.values(CARTAS).flat().map((x) => x.toLowerCase())
+    expect(new Set(todos).size).toBe(todos.length)
+  })
+  it('la torre pide una misión distinta cada vez y se puede cambiar', () => {
+    let s = partida(); const vistas = []
+    for (let k = 0; k < 20; k++) { s.turnos = 0; const c = ir(s, 5); vistas.push(textoCarta(c, c.pendiente.carta)); s = resp(c, 'SI') }
+    expect(new Set(vistas).size).toBe(20)
+    const c = ir(partida(), 5), d = resp(c, 'CAMBIAR')
+    expect(d.pendiente).toMatchObject({ tipo: 'torre', cambiada: true })
+    expect(d.pendiente.carta).not.toBe(c.pendiente.carta)
+  })
+  it('recuerda lo visto en revanchas y salas nuevas, y vuelve a empezar al agotarse', () => {
+    let s = partida(); const total = cartasDe('oraculo', 'linea').length, vistas = []
+    for (let k = 0; k < total; k++) {
+      if (k === 20) { s.fase = 'final'; s = jugar(s, { tipo: 'REVANCHA', por: 'princesa' }) }
+      if (k === 35) s = jugar(nuevaPartida({ princesa: 'Ana' }), { tipo: 'ENTRAR', por: 'principe', nombre: 'Leo', vistas: s.vistas })
+      s.turnos = 0; s.piedras = 0; s.puente = false
+      for (const r of ['princesa', 'principe']) s.jugadores[r].polvo = 500
+      const c = ir(s, 4); vistas.push(c.pendiente.carta); s = resp(c, 'NO')
+    }
+    expect(new Set(vistas).size).toBe(total)
+    s.turnos = 0
+    expect(vistas).toContain(ir(s, 4).pendiente.carta)
+  })
+  it('a distancia no salen planes de comida o películas en persona', () => {
+    const lejos = nuevaPartida(), cerca = nuevaPartida({}, [], { modo: 'local' })
+    expect(valesDe(lejos, 6)).not.toEqual(valesDe(cerca, 6))
+    expect(cartasDe('buho', 'linea').some((c) => c.startsWith('buhoJuntos'))).toBe(false)
+    expect(cartasDe('buho', 'local').every((c) => c.startsWith('buhoJuntos'))).toBe(true)
+  })
+  it('sigue una partida guardada antes de estos cambios', () => {
+    let s = partida(); for (const k of ['modo', 'vistas', 'cuentas']) delete s[k]
+    s.mazos = { buho: ['buho:3'], oraculo: [] }
+    s = caerEn(s, 2); s = caerEn(s, 5); s = caerEn(s, 10)
+    expect(s.cuentas).toHaveLength(1)
+  })
+})
+
+describe('puntos', () => {
+  it('comprar y construir no cambian la fortuna; pagar la pasa de un reino al otro', () => {
+    let s = resp(ir(partida(), 18), 'SI')
+    expect([s.jugadores.princesa.polvo, riqueza(s, 'princesa')]).toEqual([720, 1000])
+    s = resp(ir(s, 18), 'PAGAR')
+    expect([riqueza(s, 'princesa'), riqueza(s, 'principe')]).toEqual([1080, 920])
+    expect(s.cuentas.slice(-2)).toMatchObject([{ r: 'principe', monto: -80, saldo: 920 }, { r: 'princesa', monto: 80, saldo: 800 }])
+  })
+  it('la meta cuenta polvo y dominios, y gana la fortuna mayor', () => {
+    const s = partida(); s.jugadores.princesa.polvo = META - 250; s.planes[13] = { de: 'princesa', nivel: 0 }; s.planes[1] = { de: 'princesa', nivel: 0 }
+    expect(resp(ir(s, 10), 'SI').final).toMatchObject({ motivo: 'meta', ganador: 'princesa' })
   })
 })

@@ -20,95 +20,219 @@ const PREMIO_CARTA = 50
 const PREMIO_PORTAL = 50
 const PREMIO_PUENTE = 100
 export const NIVELES = ['Terreno', 'Torreta', 'Fortaleza', 'Palacio Real']
-const REINOS = { espejo: 'Reino del Espejo Mágico', promesa: 'Promesas del Reencuentro' }
 
-// `vales` va de menor a mayor: terreno, torreta, fortaleza y palacio.
+// `vales` va de menor a mayor (terreno, torreta, fortaleza y palacio) y es para jugar a distancia; `juntos`, para un solo dispositivo.
 export const TABLERO = [
   { tipo: 'salida', nombre: 'El Portal del Alba', icono: Sunrise, texto: `Cada vez que pasas o caes aquí recibes ${SALIDA} ✨.` },
-  { tipo: 'plan', reino: 'espejo', nombre: 'Playlist de los Reinos', icono: Music, precio: 120, vales: [
-    'Escuchar juntos una canción que elija quien cobra el vale', 'Armar una playlist de 5 canciones a dos manos', 'Una playlist de 10 canciones, contando por qué va cada una', 'Una noche entera escuchando nuestra playlist en llamada'] },
-  { tipo: 'buho', nombre: 'Búho Mensajero', icono: Bird, texto: 'Un reto para cumplir por llamada o mensaje. Al cumplirlo se enciende una piedra del puente.' },
-  { tipo: 'plan', reino: 'espejo', nombre: 'Banquete Virtual', icono: Utensils, precio: 140, vales: [
-    'Merendar algo rico juntos por videollamada', 'Cenar el mismo plato por videollamada', 'Cocinar la misma receta a la vez en llamada', 'Cena elegante por videollamada, con velas y bien vestidos'] },
+  { tipo: 'plan', reino: 'espejo', nombre: 'Playlist de los Reinos', icono: Music, precio: 120, vales: ['Poner un minuto de una canción que hable de los dos', 'Dedicar una canción y leer en voz alta su mejor verso', 'Elegir juntos la canción de la semana', 'Armar la playlist de los dos: tres canciones cada quien'],
+    juntos: ['Escuchar abrazados una canción entera', 'Bailar la canción que elija quien cobra', 'Armar juntos la playlist para cocinar', 'Una noche de música, luces bajas y sin celulares'] },
+  { tipo: 'buho', nombre: 'Búho Mensajero', icono: Bird, texto: 'Un reto rápido. Al cumplirlo se enciende una piedra del puente.' },
+  { tipo: 'plan', reino: 'espejo', nombre: 'Banquete de los Dos', icono: Utensils, precio: 140, vales: ['Adivinar en tres intentos qué se le antoja hoy a tu pareja', 'Contar qué comida los define como pareja y por qué', 'Inventar el menú de su próxima cita', 'Elegir la receta que harán al verse y repartir los trabajos'],
+    juntos: ['Preparar un snack para los dos', 'Cocinar algo sencillo juntos', 'Cocinar el plato favorito de quien cobra', 'Cena elegante en casa, con velas y postre'] },
   { tipo: 'oraculo', nombre: 'Oráculo de la Estrella', icono: Star, texto: 'Una pregunta para conversar. Al responderla se enciende una piedra del puente.' },
-  { tipo: 'torre', nombre: 'La Torre de la Niebla', icono: CloudFog, texto: `La distancia te atrapa. Sales pagando ${RESCATE} ✨ o diciendo 3 cosas que amas de tu pareja.` },
-  { tipo: 'plan', reino: 'espejo', nombre: 'Cine Bajo las Estrellas', icono: Clapperboard, precio: 160, vales: [
-    'Ver juntos un capítulo a la vez', 'Ver una película elegida por quien cobra el vale', 'Película con los mismos snacks en los dos reinos', 'Maratón de películas en llamada hasta que alguien se duerma'] },
+  { tipo: 'torre', nombre: 'La Torre de la Niebla', icono: CloudFog, texto: `La distancia te atrapa. Sales gratis con una misión de amor, o pagando ${RESCATE} ✨.` },
+  { tipo: 'plan', reino: 'espejo', nombre: 'Cine Bajo las Estrellas', icono: Clapperboard, precio: 160, vales: ['Actuar una escena famosa hasta que tu pareja la adivine', 'Contar su historia como tráiler de película en 30 segundos', 'Elegir qué actores harían de ustedes y por qué', 'Inventar entre los dos el final de su película'],
+    juntos: ['Ver un capítulo juntos', 'Ver la película que elija quien cobra', 'Noche de película con palomitas y cobija', 'Maratón de películas hasta quedarse dormidos'] },
   { tipo: 'portal', nombre: 'Portal de los Sueños', icono: MapIcon, texto: 'Anoten un lugar que quieran conocer juntos algún día.' },
-  { tipo: 'plan', reino: 'espejo', nombre: 'Noche de Juglares', icono: Mic2, precio: 180, vales: [
-    'Cantar un coro por llamada', 'Karaoke de 3 canciones por videollamada', 'Noche de karaoke y juegos en línea', 'Un concierto privado con canciones dedicadas'] },
-  { tipo: 'buho', nombre: 'Búho Mensajero', icono: Bird, texto: 'Un reto para cumplir por llamada o mensaje. Al cumplirlo se enciende una piedra del puente.' },
+  { tipo: 'plan', reino: 'espejo', nombre: 'Noche de Juglares', icono: Mic2, precio: 180, vales: ['Tararear una canción hasta que tu pareja la adivine', 'Cantar un coro con voz de ópera', 'Un dúo: un verso cada quien', 'Un concierto privado de un minuto, con dedicatoria'],
+    juntos: ['Cantar un coro usando algo como micrófono', 'Karaoke de tres canciones', 'Coreografía inventada entre los dos', 'Concierto privado con público, aplausos y repetición'] },
+  { tipo: 'buho', nombre: 'Búho Mensajero', icono: Bird, texto: 'Un reto rápido. Al cumplirlo se enciende una piedra del puente.' },
   { tipo: 'jardin', nombre: 'Jardín del Descanso', icono: Flower2, texto: 'Casilla segura: aquí solo se viene a conversar.' },
   { tipo: 'plan', reino: 'promesa', nombre: 'El Gran Baile', icono: Sparkles, precio: 200, vales: [
-    'Bailar una canción lenta cuando nos veamos', 'Bailar tres canciones, donde sea que estemos', 'Salir a bailar una noche', 'Una noche elegante de baile, de principio a fin'] },
+    'Bailar una canción lenta cuando nos veamos', 'Bailar tres canciones, donde sea que estemos', 'Salir a bailar una noche', 'Una noche elegante de baile, de principio a fin'],
+    juntos: ['Bailar una canción lenta ahora mismo', 'Bailar tres canciones en la sala', 'Salir a bailar una noche', 'Una noche elegante de baile, de principio a fin'] },
   { tipo: 'oraculo', nombre: 'Oráculo de la Estrella', icono: Star, texto: 'Una pregunta para conversar. Al responderla se enciende una piedra del puente.' },
   { tipo: 'plan', reino: 'promesa', nombre: 'Abrazo del Alba', icono: HeartHandshake, precio: 220, vales: [
-    'Un abrazo de un minuto entero al reencontrarnos', 'Un abrazo de 10 minutos sin celulares', 'Un abrazo de media hora', 'Ver juntos un amanecer abrazados'] },
+    'Un abrazo de un minuto entero al reencontrarnos', 'Un abrazo de 10 minutos sin celulares', 'Un abrazo de media hora', 'Ver juntos un amanecer abrazados'],
+    juntos: ['Un abrazo de un minuto entero', 'Un abrazo de 10 minutos sin celulares', 'Una siesta con abrazo incluido', 'Ver juntos un amanecer abrazados'] },
   { tipo: 'portal', nombre: 'Portal del Horizonte', icono: MapIcon, texto: 'Anoten un lugar que quieran conocer juntos algún día.' },
   { tipo: 'hechizo', nombre: 'Hechizo de Distancia', icono: Hourglass, texto: 'Pierdes un turno o regalas un deseo a tu pareja.' },
   { tipo: 'plan', reino: 'promesa', nombre: 'Cena Real', icono: Utensils, precio: 240, vales: [
-    'Un postre invitado', 'Una comida en su lugar favorito', 'Una cena preparada en casa', 'Una cena especial, con todo invitado'] },
-  { tipo: 'buho', nombre: 'Búho Mensajero', icono: Bird, texto: 'Un reto para cumplir por llamada o mensaje. Al cumplirlo se enciende una piedra del puente.' },
+    'Un postre invitado', 'Una comida en su lugar favorito', 'Una cena preparada en casa', 'Una cena especial, con todo invitado'],
+    juntos: ['Un postre invitado', 'Una comida en su lugar favorito', 'Una cena preparada en casa', 'Una cena especial, con todo invitado'] },
+  { tipo: 'buho', nombre: 'Búho Mensajero', icono: Bird, texto: 'Un reto rápido. Al cumplirlo se enciende una piedra del puente.' },
   { tipo: 'plan', reino: 'promesa', nombre: 'Decreto de Sí a Todo', icono: Crown, precio: 280, vales: [
-    'Elegir el próximo plan sin negociar', 'Una hora de sí a los planes', 'Una tarde de sí a los planes', 'Un día entero de sí a los planes'] },
+    'Elegir el próximo plan sin negociar', 'Una hora de sí a los planes', 'Una tarde de sí a los planes', 'Un día entero de sí a los planes'],
+    juntos: ['Elegir el próximo plan sin negociar', 'Una hora de sí a los planes', 'Una tarde de sí a los planes', 'Un día entero de sí a los planes'] },
   { tipo: 'oraculo', nombre: 'Oráculo de la Estrella', icono: Star, texto: 'Una pregunta para conversar. Al responderla se enciende una piedra del puente.' },
 ]
 
-export const MAZOS = {
+// Cartas del juego. `buho` y `oraculoLejos` son para jugar a distancia: todo se cumple en la llamada en uno o dos minutos.
+// Las listas `Juntos` salen al jugar en un solo dispositivo y sí incluyen comida, películas y planes en persona.
+export const CARTAS = {
   buho: [
-    'Manda una foto de tu reino: lo que ves ahora mismo desde donde estás.',
-    'Canta o recita un verso de una canción que te recuerde a tu pareja.',
-    'Envía un audio de 15 segundos diciendo lo que más extrañas.',
-    'Cambia tu estado de WhatsApp por algo dedicado a tu pareja durante 1 hora.',
+    'Manda una foto de lo que ves ahora mismo desde donde estás.',
+    'Canta el coro de una canción que te recuerde a tu pareja.',
     'Inventa un título real para tu pareja y anúncialo con voz de heraldo.',
-    'Describe a tu pareja usando solo tres emojis y explica por qué.',
-    'Busca la foto más antigua que tengan juntos y cuenta qué recuerdas de ese día.',
+    'Describe a tu pareja con tres emojis y explica por qué.',
+    'Busca la primera foto que tengan juntos y cuenta qué pasó ese día.',
     'Imita cómo contesta tu pareja el teléfono.',
-    'Escribe un poema de cuatro versos en dos minutos y léelo en voz alta.',
+    'Inventa una rima de dos versos con el nombre de tu pareja.',
     'Enseña un objeto de tu cuarto que te recuerde a tu pareja.',
-    'Dibuja a tu pareja en un minuto y muéstrale el retrato real.',
-    'Cuenta un chiste malo. Si tu pareja se ríe, el búho queda satisfecho.',
-    'Pon de fondo una canción y bailen los dos 20 segundos frente a la cámara.',
+    'Dibuja a tu pareja en 30 segundos y muéstrale el retrato real.',
+    'Cuenta un chiste malo. Si tu pareja se ríe, ganaste.',
+    'Pon una canción y bailen los dos durante 20 segundos.',
     'Haz tu mejor pose de la realeza y deja que tu pareja tome una captura.',
-    'Di "te quiero" en tres idiomas o con tres voces distintas.',
-    'Narra cómo se conocieron como si fuera el inicio de un cuento de hadas.',
-    'Manda un mensaje de buenas noches para que lo abra antes de dormir.',
-    'Cuéntale algo bonito que le hayas contado a alguien sobre tu pareja.',
-    'Quédense mirando 20 segundos por la cámara sin hablar. Quien ríe, manda un beso.',
-    'Prepara una bebida o un snack y brinden por el próximo encuentro.',
+    'Di "te quiero" con tres voces distintas.',
+    'Narra cómo se conocieron como si fuera el inicio de un cuento.',
+    'Lee en voz alta un mensaje bonito que se hayan enviado.',
+    'Mírense 20 segundos en silencio. Quien ría primero manda un beso.',
+    'Haz una mueca y que tu pareja la copie lo mejor posible.',
+    'Muestra la última foto de tu galería y cuenta su historia.',
+    'Di tres cosas que ves a tu alrededor y conviértelas en un piropo.',
+    'Tararea una canción hasta que tu pareja la adivine.',
+    'Juega a dos verdades y una mentira sobre tu semana.',
+    'Actúa una emoción sin hablar. Tu pareja tiene tres intentos para adivinarla.',
+    'Inventen un saludo secreto que funcione por cámara.',
+    'Haz de noticiero y presenta la mejor noticia que tuvieron este mes.',
+    'Busca en un minuto algo del color favorito de tu pareja y muéstralo.',
+    'Imita una frase que tu pareja dice todo el tiempo.',
+    'Piedra, papel o tijera a tres rondas. Quien pierda lanza un piropo.',
+    'Pon un apodo nuevo a tu pareja y úsalo hasta tu próximo turno.',
+    'Cuenta la historia de tu día usando solo cinco palabras.',
+    'Haz un truco, una habilidad rara o un sonido extraño que sepas hacer.',
+    'Elige un emoji para representar tu día y deja que tu pareja adivine por qué.',
+    'Manda un corazón dibujado en papel o hecho con las manos.',
+    'Di un trabalenguas tres veces seguidas sin equivocarte.',
+    'Describe a tu pareja como si fuera un personaje de videojuego: poder, debilidad y ataque especial.',
+    'Muestra tu sonrisa más exagerada durante diez segundos.',
+    'Inventa el eslogan publicitario de su relación.',
+    'Pregunta algo a tu pareja y responde tú por ella. ¿Acertaste?',
+    'Enseña el rincón donde sueles hablar con tu pareja.',
+    'Cuenta algo bonito que le hayas dicho a alguien sobre tu pareja.',
+    'Cierra los ojos y describe cómo está vestida tu pareja ahora mismo.',
+  ],
+  buhoJuntos: [
+    'Prepara una bebida o un snack para los dos y brinden.',
+    'Pongan una canción y bailen abrazados hasta que termine.',
+    'Da a tu pareja un masaje de manos durante dos minutos.',
+    'Elijan la película que verán después de esta partida.',
+    'Dale de probar algo rico con los ojos cerrados. Tiene que adivinar qué es.',
+    'Tómense una foto recreando la primera que tuvieron juntos.',
+    'Abrázala o abrázalo durante un minuto entero, sin hablar.',
+    'Dibuja un corazón en su espalda con el dedo y luego una palabra. Que la adivine.',
+    'Recreen una escena romántica de su película favorita.',
+    'Peina a tu pareja como quieras y tómale una foto.',
+    'Preparen juntos el postre más fácil que se les ocurra.',
+    'Camina por la habitación como modelo mientras tu pareja narra el desfile.',
+    'Dale un beso en la frente, otro en la mano y otro donde tu pareja elija.',
+    'Guerra de pulgares a tres rondas. Quien pierda sirve algo de tomar.',
+    'Esconde una notita de amor en la casa para que la encuentre otro día.',
+    'Armen un fuerte con cobijas o almohadas y sigan jugando ahí.',
+    'Vean un video corto que les encante y cuenten por qué.',
+    'Mírense a los ojos y respiren juntos durante 30 segundos.',
+    'Enséñale un paso de baile y háganlo a la vez.',
+    'Haz un retrato de tu pareja en dos minutos y regálaselo.',
+    'Carga a tu pareja o inténtalo. El esfuerzo también cuenta.',
+    'Cocinen algo juntos hoy y repartan los trabajos ahora.',
+    'Ponle música a este momento: elige la canción de fondo de la partida.',
+    'Dale un beso cada vez que tu pareja diga una palabra que elijas en secreto, hasta tu próximo turno.',
+    'Salgan al balcón, a la ventana o al patio y busquen la luna.',
   ],
   oraculo: [
-    'Si pudieras aparecer en mi castillo durante una hora, ¿qué haríamos?',
     '¿Cuál es tu recuerdo favorito de nosotros hasta hoy?',
     '¿En qué momento supiste que esto era especial?',
-    '¿Qué cosa pequeña hago que te hace sentir querido o querida?',
-    '¿Cómo imaginas el primer día después de reencontrarnos?',
-    '¿Qué costumbre nuestra te gustaría conservar cuando vivamos cerca?',
-    '¿Qué canción pondrías en la escena de nuestro reencuentro?',
+    '¿Qué costumbre nuestra te gustaría conservar siempre?',
     '¿Qué has aprendido de ti en esta relación?',
-    '¿Qué te ayuda más cuando me extrañas mucho?',
     '¿Qué tradición te gustaría inventar solo para nosotros?',
     '¿Qué sueño tuyo te gustaría que yo apoyara más?',
     '¿Cómo sería un domingo perfecto juntos?',
-    '¿Qué fue lo primero que te llamó la atención de mí?',
+    '¿Qué fue lo primero que pensaste cuando me viste?',
     '¿Qué aventura te da un poco de miedo, pero la harías conmigo?',
     'Si nuestro amor fuera un cuento, ¿qué título tendría?',
     '¿Qué te hizo reír más de todo lo que hemos vivido?',
-    '¿Qué te gustaría que hiciéramos más seguido a distancia?',
-    '¿De qué te sientes orgulloso u orgullosa cuando piensas en nosotros?',
-    '¿Qué lugar de tu ciudad quieres enseñarme primero?',
     '¿Qué le dirías a nuestro yo del primer día?',
+    '¿Qué canción nos describe hoy?',
+    'Si tuviéramos un superpoder como pareja, ¿cuál sería?',
+    '¿Qué te gustaría aprender conmigo?',
+    '¿Cuál ha sido nuestra mejor conversación?',
+    '¿Cómo te das cuenta de que tuve un mal día?',
+    '¿Qué te gustaba hacer de pequeño o pequeña que casi nadie sabe?',
+    '¿Qué comida elegirías si solo pudiéramos comer una para siempre?',
+    '¿Cómo te imaginas nuestra casa ideal?',
+    '¿Qué mascota tendríamos y cómo se llamaría?',
+    '¿Qué momento nuestro repetirías mañana mismo?',
+    '¿Qué te da paz cuando estás conmigo?',
+    '¿Qué reto superamos que te hace sentir orgullo?',
+    'Si escribieras una nota para abrir en cinco años, ¿qué diría?',
+    '¿Qué costumbre mía te da ternura?',
+    '¿Qué costumbre mía te da risa?',
+    '¿Cuál es el mejor consejo que te han dado sobre el amor?',
+    '¿Qué día de nuestra historia convertirías en feriado?',
+    'Si ganáramos un viaje hoy, ¿a dónde iríamos primero?',
+    '¿Qué te gustaría que te preguntara más seguido?',
+    '¿Cómo prefieres que te consuele cuando algo sale mal?',
+    '¿Qué pequeño lujo te gustaría darte este año?',
+    '¿Qué personaje de película se parece más a mí?',
+    '¿Qué olor te recuerda a un momento feliz?',
+    '¿Qué cosa nueva te gustaría que probáramos este mes?',
+    '¿Cuál fue la sorpresa más linda que te han dado?',
+    '¿Qué palabra usarías para describir este año juntos?',
+    '¿Qué talento oculto crees que tengo?',
+    '¿Qué meta te gustaría que cumpliéramos en equipo?',
+  ],
+  oraculoLejos: [
+    'Si pudieras aparecer aquí durante una hora, ¿qué haríamos?',
+    '¿Cómo imaginas el primer día después de reencontrarnos?',
+    '¿Qué canción pondrías en la escena de nuestro reencuentro?',
+    '¿Qué te ayuda más cuando me extrañas mucho?',
+    '¿Qué lugar de tu ciudad quieres enseñarme primero?',
+    '¿Qué te gustaría que hiciéramos más seguido a distancia?',
+    '¿Qué es lo primero que harías al verme llegar?',
+    '¿Qué parte de tu rutina te gustaría compartir conmigo?',
+    '¿Qué cosa buena nos ha enseñado la distancia?',
+    '¿Qué meterías en una caja para mandármela mañana?',
+  ],
+  oraculoJuntos: [
+    '¿Qué comeríamos hoy si pudieras pedir cualquier cosa?',
+    '¿Qué película deberíamos volver a ver juntos?',
+    '¿Qué plan sencillo hacemos este fin de semana?',
+    '¿Qué rincón de esta casa se siente más nuestro?',
+    '¿Qué receta quieres que aprendamos?',
+    '¿Qué extrañas menos ahora que estamos en el mismo lugar?',
+    '¿Qué te gustaría hacer hoy antes de dormir?',
+    '¿A qué lugar cercano no hemos ido todavía?',
+  ],
+  torre: [
+    'Di tres cosas que amas de tu pareja.',
+    'Cuenta una vez que tu pareja te hizo sentir en calma.',
+    'Completa la frase: "Contigo aprendí que…"',
+    'Da las gracias a tu pareja por algo que hizo esta semana.',
+    'Di un plan que te haga ilusión y cuándo te gustaría hacerlo.',
+    'Reconoce una cualidad de tu pareja que otras personas quizá no ven.',
+    'Cuenta qué pensaste la última vez que viste una foto de los dos.',
+    'Completa la frase: "Me siento en casa cuando…"',
+    'Di algo que tu pareja hace mejor que tú.',
+    'Cuenta un detalle de tu pareja que todavía te pone nervioso o nerviosa.',
+    'Dile a tu pareja algo que necesite escuchar hoy.',
+    'Recuerda una vez que se rieron sin poder parar.',
+    'Completa la frase: "Dentro de un año quiero que…"',
+    'Pide perdón por algo pequeño o perdona algo pequeño, con una sonrisa.',
+    'Di una promesa sencilla que puedas cumplir mañana.',
+    'Cuenta qué canción escuchas cuando piensas en tu pareja.',
+    'Elige una palabra que solo usen ustedes y explica de dónde salió.',
+    'Di qué admiras de la forma en que tu pareja enfrenta los problemas.',
+    'Cuenta el mejor abrazo que recuerdas.',
+    'Completa la frase: "Lo que más me divierte de nosotros es…"',
+  ],
+  jardin: [
+    '¿Qué fue lo mejor de tu día?', '¿Qué te tiene con ilusión esta semana?', '¿Hay algo en lo que te pueda ayudar hoy?',
+    '¿Qué cosa sencilla te hizo sonreír últimamente?', '¿Qué canción has escuchado mucho estos días?', '¿Con quién te gustó hablar esta semana?',
+    '¿Qué te gustaría soltar o dejar de cargar hoy?', '¿Qué cosa nueva descubriste hace poco?', '¿Cómo está tu energía del uno al diez?',
+    '¿Qué fue lo más raro que te pasó esta semana?', '¿Qué te gustaría celebrar, aunque sea pequeño?', '¿Qué harías con una tarde libre?',
   ],
 }
+const COMPOSICION = {
+  linea: { buho: ['buho'], oraculo: ['oraculo', 'oraculoLejos'], torre: ['torre'], jardin: ['jardin'] },
+  local: { buho: ['buhoJuntos'], oraculo: ['oraculo', 'oraculoJuntos'], torre: ['torre'], jardin: ['jardin'] },
+}
+const modoDe = (s) => (s.modo === 'local' ? 'local' : 'linea')
+export const cartasDe = (mazo, modo) => COMPOSICION[modo][mazo].flatMap((l) => CARTAS[l].map((_, i) => `${l}:${i}`))
 
-const TEMAS_JARDIN = [
-  '¿Qué fue lo mejor de tu día?', '¿Qué te tiene con ilusión esta semana?', '¿Hay algo en lo que te pueda ayudar hoy?',
-  '¿Qué comerías ahora mismo si estuviéramos juntos?', '¿Qué cosa sencilla te hizo sonreír últimamente?',
-]
-const IDEAS_FAVOR = [
-  'Un audio de buenos días mañana', 'Elegir la próxima película', 'Una carta escrita a mano', 'Una llamada solo para escuchar',
-  'Un masaje cuando nos veamos', 'Una foto bonita del día, tres días seguidos',
-]
+const IDEAS_FAVOR = {
+  linea: ['Un audio de buenos días mañana', 'Una canción dedicada', 'Una foto bonita del día, tres días seguidos', 'Una llamada solo para escuchar', 'Una carta escrita a mano', 'Elegir mi foto de perfil por un día'],
+  local: ['Un masaje de cinco minutos', 'Preparar algo rico para los dos', 'Elegir la próxima película', 'Lavar los platos hoy', 'Desayuno en la cama', 'Una foto juntos ahora mismo'],
+}
 
 // Frases que acompañan los momentos de espera, cada piedra encendida y el final.
 const FRASES = {
@@ -126,6 +250,7 @@ export const ROLES = ['princesa', 'principe']
 const TITULO = { princesa: 'Princesa', principe: 'Príncipe' }
 export const otro = (r) => (r === 'princesa' ? 'principe' : 'princesa')
 const uid = () => Math.random().toString(36).slice(2, 10)
+export const valesDe = (s, i) => (s.modo === 'local' ? TABLERO[i].juntos : TABLERO[i].vales)
 const barajar = (a) => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]] } return b }
 const limpiar = (t, n = 160) => String(t ?? '').replace(/\s+/g, ' ').trim().slice(0, n)
 
@@ -133,18 +258,25 @@ export const ronda = (s) => Math.min(RONDAS, Math.floor(s.turnos / 2) + 1)
 export const renta = (i, nivel) => Math.round((TABLERO[i].precio * [0.3, 0.6, 1, 1.5][nivel]) / 10) * 10
 export const costoMejora = (i) => Math.round((TABLERO[i].precio * 0.5) / 10) * 10
 export const invertido = (s, r) => Object.entries(s.planes).reduce((t, [i, p]) => (p.de === r ? t + TABLERO[i].precio + p.nivel * costoMejora(i) : t), 0)
+// La fortuna (polvo + dominios) decide quién gana, tanto al llegar a la meta como en la última ronda.
 export const riqueza = (s, r) => s.jugadores[r].polvo + invertido(s, r)
 
-export function nuevaPartida(nombres = {}, cartas = []) {
+export function nuevaPartida(nombres = {}, cartas = [], { modo = 'linea', vistas = [] } = {}) {
   const jugador = (r) => ({ nombre: limpiar(nombres[r], 20), polvo: INICIO, pos: 0, espera: 0 })
   return {
-    fase: 'sala', jugadores: { princesa: jugador('princesa'), principe: jugador('principe') },
+    fase: 'sala', modo, vistas: [...vistas], cuentas: [], jugadores: { princesa: jugador('princesa'), principe: jugador('principe') },
     turno: 'princesa', turnos: 0, planes: {}, pendiente: null, piedras: 0, puente: false, tirada: null, mejoro: false,
-    mazos: { buho: [], oraculo: [] }, cartas, promesas: [], diario: [], chat: [], final: null,
+    mazos: {}, cartas, promesas: [], diario: [], chat: [], final: null,
   }
 }
 
 const anotar = (s, texto) => { s.diario = [{ id: uid(), texto }, ...s.diario].slice(0, 25) }
+// Único lugar donde cambia el polvo: cada movimiento queda escrito con su motivo y el saldo que deja.
+function mover(s, r, monto, motivo) {
+  if (!monto) return
+  s.jugadores[r].polvo += monto
+  s.cuentas = [...(s.cuentas ?? []), { id: uid(), r, monto, motivo, saldo: s.jugadores[r].polvo }].slice(-160)
+}
 const abrir = (s, tipo, actor, extra = {}) => { s.pendiente = { id: uid(), tipo, actor, ...extra } }
 const prometer = (s, clase, da, recibe, texto) => s.promesas.push({ id: uid(), clase, da, recibe, texto, cumplida: false })
 
@@ -159,13 +291,13 @@ function encenderPiedra(s) {
   s.piedras += 1
   if (s.piedras >= PIEDRAS) {
     s.puente = true
-    for (const r of ROLES) s.jugadores[r].polvo += PREMIO_PUENTE
+    for (const r of ROLES) mover(s, r, PREMIO_PUENTE, 'Puente completo')
     anotar(s, `¡El puente está completo y la niebla se disipa! +${PREMIO_PUENTE} ✨ para cada reino.`)
   }
 }
 
 function terminar(s, motivo) {
-  const [a, b] = ROLES.map((r) => (motivo === 'meta' ? s.jugadores[r].polvo : riqueza(s, r)))
+  const [a, b] = ROLES.map((r) => riqueza(s, r))
   s.fase = 'final'
   s.pendiente = null
   s.final = { motivo, ganador: a === b ? null : a > b ? 'princesa' : 'principe', decreto: '' }
@@ -173,7 +305,7 @@ function terminar(s, motivo) {
 
 function pasarTurno(s) {
   s.pendiente = null
-  if (ROLES.some((r) => s.jugadores[r].polvo >= META)) return terminar(s, 'meta')
+  if (ROLES.some((r) => riqueza(s, r) >= META)) return terminar(s, 'meta')
   for (;;) {
     s.turnos += 1
     if (s.turnos >= RONDAS * 2) return terminar(s, 'rondas')
@@ -186,14 +318,28 @@ function pasarTurno(s) {
   }
 }
 
-export const textoCarta = (s, id) => (id.startsWith('n:') ? s.cartas.find((c) => c.id === id)?.texto ?? 'Esta carta se la llevó el viento. Cámbiala por otra.' : MAZOS[id.split(':')[0]][+id.split(':')[1]])
+export const textoCarta = (s, id) => {
+  if (id.startsWith('n:')) return s.cartas.find((c) => c.id === id)?.texto ?? 'Esta carta se la llevó el viento. Cámbiala por otra.'
+  const [lista, k] = id.split(':')
+  return CARTAS[lista]?.[+k] ?? CARTAS.oraculo[0]
+}
 
+// Un mazo se rellena solo con cartas que la pareja aún no ha visto, ni en esta partida ni en las anteriores.
+// Cuando ya salieron todas, ese mazo vuelve a empezar.
+function llenar(s, mazo, evitar) {
+  s.mazos[mazo] ??= []
+  s.vistas ??= []
+  if (s.mazos[mazo].length) return
+  const todas = [...cartasDe(mazo, modoDe(s)), ...s.cartas.filter((c) => c.mazo === mazo).map((c) => c.id)]
+  let nuevas = todas.filter((c) => !s.vistas.includes(c))
+  if (!nuevas.length) { s.vistas = s.vistas.filter((c) => !todas.includes(c)); nuevas = todas.filter((c) => c !== evitar) }
+  s.mazos[mazo] = barajar(nuevas)
+}
 function robar(s, mazo, evitar) {
-  if (!s.mazos[mazo].length) {
-    const propias = s.cartas.filter((c) => c.mazo === mazo).map((c) => c.id)
-    s.mazos[mazo] = barajar([...MAZOS[mazo].map((_, i) => `${mazo}:${i}`), ...propias].filter((c) => c !== evitar))
-  }
-  return s.mazos[mazo].pop()
+  llenar(s, mazo, evitar)
+  const id = s.mazos[mazo].pop()
+  s.vistas.push(id)
+  return id
 }
 
 export function caer(s, r) {
@@ -208,7 +354,8 @@ export function caer(s, r) {
     return pasarTurno(s)
   }
   if (c.tipo === 'buho' || c.tipo === 'oraculo') return abrir(s, 'carta', r, { mazo: c.tipo, carta: robar(s, c.tipo) })
-  if (c.tipo === 'jardin') return abrir(s, 'jardin', r, { tema: Math.floor(Math.random() * TEMAS_JARDIN.length) })
+  if (c.tipo === 'jardin') return abrir(s, 'jardin', r, { carta: robar(s, 'jardin') })
+  if (c.tipo === 'torre') return abrir(s, 'torre', r, { carta: robar(s, 'torre') })
   if (c.tipo === 'salida') return pasarTurno(s)
   abrir(s, c.tipo, r)
 }
@@ -217,7 +364,7 @@ function mejorar(s, r, i) {
   const p = s.planes[i]
   const costo = costoMejora(i)
   if (!p || p.de !== r || p.nivel >= 3 || s.jugadores[r].polvo < costo) return false
-  s.jugadores[r].polvo -= costo
+  mover(s, r, -costo, `Construir en ${TABLERO[i].nombre}`)
   p.nivel += 1
   anotar(s, `${s.jugadores[r].nombre} levanta: ${NIVELES[p.nivel]} en ${TABLERO[i].nombre}.`)
   return true
@@ -238,6 +385,8 @@ export function jugar(prev, a) {
       const nombre = limpiar(a.nombre, 20)
       if (!nombre) return prev
       yo.nombre = nombre
+      // Quien entra suma las cartas que ya vio en otras partidas.
+      if (Array.isArray(a.vistas)) s.vistas = [...new Set([...(s.vistas ?? []), ...a.vistas.filter((x) => typeof x === 'string').slice(0, 400)])]
       if (s.fase === 'sala' && el.nombre) empezar(s)
       return s
     }
@@ -249,11 +398,11 @@ export function jugar(prev, a) {
     }
     case 'CARTA_NUEVA': {
       const texto = limpiar(a.texto)
-      if (!texto || !MAZOS[a.mazo] || s.cartas.length >= 60) return prev
+      if (!texto || !['buho', 'oraculo'].includes(a.mazo) || s.cartas.length >= 60) return prev
       const c = { id: `n:${uid()}`, mazo: a.mazo, texto }
+      llenar(s, a.mazo)
       s.cartas.push(c)
       // Las cartas propias salen pronto: se mezclan entre las próximas del mazo.
-      if (!s.mazos[a.mazo].length) s.mazos[a.mazo] = barajar(MAZOS[a.mazo].map((_, i) => `${a.mazo}:${i}`))
       const m = s.mazos[a.mazo]
       m.splice(Math.max(0, m.length - Math.floor(Math.random() * 5)), 0, c.id)
       return s
@@ -278,7 +427,7 @@ export function jugar(prev, a) {
     }
     case 'REVANCHA': {
       if (s.fase !== 'final') return prev
-      const n = nuevaPartida({ princesa: s.jugadores.princesa.nombre, principe: s.jugadores.principe.nombre }, s.cartas)
+      const n = nuevaPartida({ princesa: s.jugadores.princesa.nombre, principe: s.jugadores.principe.nombre }, s.cartas, { modo: modoDe(s), vistas: s.vistas })
       n.chat = s.chat ?? []
       empezar(n)
       return n
@@ -300,7 +449,7 @@ export function jugar(prev, a) {
     yo.pos = total % TABLERO.length
     s.tirada = { id: uid(), por: r, dados, desde }
     if (total >= TABLERO.length) {
-      yo.polvo += SALIDA
+      mover(s, r, SALIDA, 'Pasar por el Portal del Alba')
       anotar(s, `${yo.nombre} cruza el Portal del Alba: +${SALIDA} ✨.`)
     }
     caer(s, r)
@@ -314,7 +463,7 @@ export function jugar(prev, a) {
   switch (`${P.tipo}/${a.tipo}`) {
     case 'comprar/SI':
       if (yo.polvo < c.precio) return prev
-      yo.polvo -= c.precio
+      mover(s, r, -c.precio, `Comprar ${c.nombre}`)
       s.planes[P.casilla] = { de: r, nivel: 0 }
       anotar(s, `${yo.nombre} suma ${c.nombre} a su reino.`)
       break
@@ -325,8 +474,8 @@ export function jugar(prev, a) {
       break
     case 'renta/PAGAR': {
       const monto = Math.min(yo.polvo, renta(P.casilla, s.planes[P.casilla].nivel))
-      yo.polvo -= monto
-      el.polvo += monto
+      mover(s, r, -monto, `Pago por ${c.nombre}`)
+      mover(s, otro(r), monto, `Cobro por ${c.nombre}`)
       anotar(s, `${yo.nombre} paga ${monto} ✨ a ${el.nombre}.`)
       break
     }
@@ -348,24 +497,24 @@ export function jugar(prev, a) {
       encenderPiedra(s)
       break
     case 'carta/SI':
-      yo.polvo += PREMIO_CARTA
+      mover(s, r, PREMIO_CARTA, P.mazo === 'buho' ? 'Reto cumplido' : 'Pregunta respondida')
       anotar(s, `${yo.nombre} ${P.mazo === 'buho' ? 'cumple el reto del búho' : 'responde al oráculo'}: +${PREMIO_CARTA} ✨.`)
       encenderPiedra(s)
       break
-    case 'carta/CAMBIAR':
+    case 'carta/CAMBIAR': case 'torre/CAMBIAR':
       if (P.cambiada) return prev
-      abrir(s, 'carta', r, { mazo: P.mazo, carta: robar(s, P.mazo, P.carta), cambiada: true })
+      abrir(s, P.tipo, r, { mazo: P.mazo, carta: robar(s, P.mazo ?? 'torre', P.carta), cambiada: true })
       return s
     case 'carta/NO':
       anotar(s, `${yo.nombre} deja pasar la carta. No pasa nada.`)
       break
     case 'torre/PAGAR':
       if (yo.polvo < RESCATE) return prev
-      yo.polvo -= RESCATE
+      mover(s, r, -RESCATE, 'Rescate de la Torre')
       anotar(s, `${yo.nombre} paga ${RESCATE} ✨ y sale de la niebla.`)
       break
     case 'torre/SI':
-      anotar(s, `${yo.nombre} rompe la niebla con tres verdades de amor.`)
+      anotar(s, `${yo.nombre} rompe la niebla con una misión de amor.`)
       break
     case 'torre/NO': case 'hechizo/NO':
       yo.espera += 1
@@ -382,7 +531,7 @@ export function jugar(prev, a) {
       const texto = limpiar(a.texto)
       if (!texto) return prev
       prometer(s, 'lugar', 'ambos', 'ambos', texto)
-      yo.polvo += PREMIO_PORTAL
+      mover(s, r, PREMIO_PORTAL, 'Destino anotado')
       anotar(s, `Un nuevo destino en el mapa: ${texto}. +${PREMIO_PORTAL} ✨ para ${yo.nombre}.`)
       break
     }
@@ -402,7 +551,7 @@ export function resumen(s) {
   const L = ['💌 *Libro de Promesas*', '_Dos Reinos, Un Destino_', '']
   for (const r of ROLES) {
     const mios = Object.entries(s.planes).filter(([, p]) => p.de === r)
-    if (mios.length) L.push(`👑 *Vales de ${n(r)}*`, ...mios.map(([i, p]) => `• ${TABLERO[i].nombre}: ${TABLERO[i].vales[p.nivel]}`), '')
+    if (mios.length) L.push(`👑 *Vales de ${n(r)}*`, ...mios.map(([i, p]) => `• ${TABLERO[i].nombre}: ${valesDe(s, +i)[p.nivel]}`), '')
   }
   for (const clase of Object.keys(CLASES)) {
     const lista = s.promesas.filter((p) => p.clase === clase)
@@ -492,6 +641,7 @@ async function rpc(fn, args) {
 
 const K_LOCAL = 'dosreinos:local'
 const K_SALA = 'dosreinos:sala'
+const K_VISTAS = 'dosreinos:vistas'
 
 function useJuego() {
   const [sala, setSala] = useState(null) // null | {modo:'local'} | {modo:'linea', codigo, token, rol}
@@ -510,13 +660,16 @@ function useJuego() {
     setDatos(d)
   }, [])
 
-  const abrirLocal = (estado) => { poner({ version: 0, estado }, true); guardar(K_LOCAL, estado); setError(''); setSala({ modo: 'local' }) }
+  const abrirLocal = (previo) => { const estado = { ...previo, modo: 'local' }; poner({ version: 0, estado }, true); guardar(K_LOCAL, estado); setError(''); setSala({ modo: 'local' }) }
   const abrirLinea = (r) => {
     const s = { modo: 'linea', codigo: r.codigo, token: r.token, rol: r.rol }
     ref.current = null
     if (r.estado) poner({ version: r.version, estado: r.estado }, true); else setDatos(null)
     guardar(K_SALA, s); setError(''); setSala(s)
   }
+  // Recuerda en este dispositivo las cartas ya vistas, para no repetirlas en otra sala.
+  const vistas = datos?.estado?.vistas
+  useEffect(() => { if (vistas?.length) guardar(K_VISTAS, vistas) }, [vistas?.length])
   const salir = () => { setSala(null); setDatos(null); ref.current = null; setError('') }
 
   useEffect(() => {
@@ -617,7 +770,7 @@ function Ventana({ titulo, alCerrar, carta, lado, ancho = 'max-w-md', cerrar = '
   useEffect(() => { const d = ref.current; if (lado) d.show(); else d.showModal(); return () => d.close() }, [])
   return (
     <dialog ref={ref} className={`${carta ? 'carta' : ''} ${lado ? 'lado' : ''}`} aria-label={titulo} onCancel={(e) => { e.preventDefault(); alCerrar() }} onKeyDown={(e) => { if (lado && e.key === 'Escape') alCerrar() }}>
-      <div className={`pergamino marco relative w-[calc(100vw-24px)] ${ancho} ${lado ? 'max-h-[58dvh] lg:max-h-[88dvh]' : 'max-h-[88dvh]'} overflow-y-auto rounded-2xl p-6 pt-7 shadow-2xl`}>
+      <div className={`pergamino marco relative w-[calc(100vw-24px)] ${ancho} ${lado ? 'max-h-[64dvh] lg:max-h-[88dvh]' : 'max-h-[88dvh]'} overflow-y-auto rounded-2xl p-6 pt-7 shadow-2xl`}>
         <Icono icono={X} etiqueta={cerrar} onClick={alCerrar} className="absolute! right-2 top-2 z-10 hover:bg-black/10!" />
         {children}
       </div>
@@ -705,8 +858,8 @@ function Tablero({ estado, pos, tirando, vueltas, alTocar }) {
               <button key={i} type="button" onClick={() => alTocar(i)} style={{ gridArea: `${f + 1} / ${col + 1}` }}
                 aria-label={`${c.nombre}${p ? `, de ${estado.jugadores[p.de].nombre}, ${NIVELES[p.nivel]}` : c.precio ? `, ${c.precio} de polvo` : ''}`}
                 className={`casilla ${i % 5 ? '' : 'esquina'} relative flex min-h-0 min-w-0 flex-col items-center justify-center overflow-hidden rounded-[5px] px-0.5 pb-0.5 text-center`}>
-                {c.reino && <span className="absolute inset-x-0 top-0 h-[14%]" style={{ background: c.reino === 'espejo' ? '#3f5fae' : '#8c2f45' }} />}
-                {p && <span className="absolute inset-x-0 bottom-0 flex h-[24%] items-center justify-center gap-px text-white" style={{ background: COLOR[p.de] }}>{p.nivel ? Array.from({ length: p.nivel }, (_, k) => <Castle key={k} className="h-[78%] w-auto" strokeWidth={2.4} />) : <Crown className="h-[70%] w-auto" strokeWidth={2.4} />}</span>}
+                {c.reino && <span className="absolute inset-x-0 top-0 h-[14%]" style={{ background: COLOR_REINO[c.reino] }} />}
+                {p && <span className="absolute inset-x-0 bottom-0 flex h-[24%] items-center justify-center gap-px text-white" style={{ background: COLOR[p.de] }}>{p.nivel ? <Casitas nivel={p.nivel} className="h-[clamp(11px,2.6cqw,20px)]" /> : <Crown className="h-[70%] w-auto" strokeWidth={2.4} />}</span>}
                 <I className={`${i % 5 ? 'size-[34%] @min-[560px]:size-[27%]' : 'size-[38%]'} ${p ? '-mt-[8%]' : c.precio ? 'mt-[8%]' : ''} shrink-0 ${c.reino === 'espejo' ? 'text-[#2f4a8a]' : 'text-vino'}`} strokeWidth={1.6} />
                 <span className="hidden w-full font-cuento text-[clamp(11px,1.95cqw,16px)] leading-[1.02] @min-[560px]:block">{c.nombre}</span>
                 {c.precio && !p && <span className="text-[clamp(11px,1.7cqw,14px)] font-bold leading-none tabular-nums">{c.precio}</span>}
@@ -736,19 +889,74 @@ function Retrato({ rol, className = 'size-14' }) {
   return <span className={`${className} block shrink-0 overflow-hidden rounded-full border-2 border-oro bg-gradient-to-b from-[#3b4d85] to-noche2`}><img src={`/figuras/${rol}.webp`} alt="" className="w-full scale-[1.5] origin-[52%_2%]" /></span>
 }
 
-function Jugador({ estado, rol, activo, enLinea, yo }) {
-  const j = estado.jugadores[rol]
-  const n = Object.values(estado.planes).filter((p) => p.de === rol).length
+// Piezas como las del Monopoly: casitas, hotel, escrituras y billetes.
+function Casitas({ nivel, className = 'h-5' }) {
+  if (!nivel) return null
+  if (nivel === 3) return <svg viewBox="0 0 34 24" className={`${className} inline-block w-auto`} aria-hidden="true"><path d="M2 10 8 3h18l6 7v13H2Z" fill="#c22f3d" stroke="#6d1420" strokeWidth="1.500" strokeLinejoin="round" /><path d="M2 10h30" stroke="#6d1420" strokeWidth="1.500" /><path d="M7 13h4v4H7zm8 0h4v10h-4zm8 0h4v4h-4z" fill="#ffe08a" /></svg>
+  return <span className="inline-flex gap-0.5" aria-hidden="true">{Array.from({ length: nivel }, (_, k) => <svg key={k} viewBox="0 0 24 24" className={`${className} w-auto`}><path d="M3 11 12 3l9 8v12H3Z" fill="#2f8f4e" stroke="#164d28" strokeWidth="1.500" strokeLinejoin="round" /><path d="M10 15h4v8h-4z" fill="#ffe08a" /></svg>)}</span>
+}
+const COLOR_REINO = { espejo: '#3f5fae', promesa: '#8c2f45' }
+
+function Escritura({ estado, i, mini, className = '' }) {
+  const c = TABLERO[i], p = estado.planes[i]
+  const banda = <div className="escritura-banda" style={{ background: COLOR_REINO[c.reino] }}>{!mini && <p className="text-sm leading-tight">Escritura de dominio</p>}<h3 className={`font-cuento leading-tight text-balance ${mini ? 'text-lg' : 'text-2xl'}`}>{c.nombre}</h3></div>
+  if (mini) return <div className={`escritura ${className}`}>{banda}<div className="flex items-center justify-between gap-2 px-2 py-1.5"><span className="flex h-5 items-center">{p?.nivel ? <Casitas nivel={p.nivel} /> : 'Terreno'}</span><b className="tabular-nums">{renta(i, p?.nivel ?? 0)} ✨</b></div></div>
   return (
-    <div className={`flex min-w-0 flex-1 items-center gap-2.5 rounded-2xl border p-2 bajo:rounded-xl bajo:p-1.5 transition ${activo ? 'border-oro bg-[#4a3038]/90' : 'border-white/25 bg-noche/70'}`}>
+    <div className={`escritura ${className}`}>
+      {banda}
+      <table className="w-full leading-tight"><caption className="sr-only">Pago al caer aquí</caption><tbody>{NIVELES.map((n, k) => (
+        <tr key={n} className={p?.nivel === k ? 'bg-[#d4af3755] font-bold' : ''}><th scope="row" className="py-1 pl-3 text-left font-[inherit]"><span className="inline-flex items-center gap-2">{n}<Casitas nivel={k} /></span></th><td className="pr-3 text-right font-bold tabular-nums">{renta(i, k)} ✨</td></tr>
+      ))}</tbody></table>
+      <p className="mx-3 mt-1 border-t border-[#33241b55] py-1.5 text-center text-base leading-tight">{p ? `De ${estado.jugadores[p.de].nombre}` : `Precio: ${c.precio} ✨`}. Construir cuesta {costoMejora(i)} ✨</p>
+    </div>
+  )
+}
+
+const signo = (m) => `${m > 0 ? '+' : '−'}${Math.abs(m).toLocaleString('es')} ✨`
+const Billete = ({ m, nombre }) => (
+  <li className={`billete ${m.monto > 0 ? 'entra' : 'sale'}`}><span className="shrink-0 whitespace-nowrap text-2xl font-bold tabular-nums">{signo(m.monto)}</span><span className="min-w-0 leading-tight"><b className="block truncate">{nombre}</b>{m.motivo}</span></li>
+)
+
+// Bienes de cada reino: fortuna, escrituras y cada movimiento de puntos.
+function Bienes({ estado, rol, alCerrar }) {
+  const j = estado.jugadores[rol]
+  const mias = Object.keys(estado.planes).filter((i) => estado.planes[i].de === rol)
+  const cuentas = (estado.cuentas ?? []).filter((m) => m.r === rol).reverse()
+  return (
+    <Ventana titulo={`Bienes de ${j.nombre}`} alCerrar={alCerrar} ancho="max-w-lg">
+      <div className="flex items-center gap-3 pr-10"><Retrato rol={rol} /><Titulo>Bienes de {j.nombre}</Titulo></div>
+      <dl className="mt-4 rounded-xl bg-[#d4af3730] p-3 text-lg leading-snug">
+        {[['Polvo para gastar', j.polvo], ['Valor de sus dominios', invertido(estado, rol)]].map(([k, v]) => <div key={k} className="flex justify-between gap-3"><dt>{k}</dt><dd className="tabular-nums">{v.toLocaleString('es')} ✨</dd></div>)}
+        <div className="mt-1.5 flex justify-between gap-3 border-t border-[#a88422] pt-1.5 text-xl font-bold"><dt>Fortuna total</dt><dd className="tabular-nums">{riqueza(estado, rol).toLocaleString('es')} ✨</dd></div>
+      </dl>
+      <p className="mt-2 leading-snug">Gana quien llegue a {META.toLocaleString('es')} ✨ de fortuna o tenga más al terminar la ronda {RONDAS}. Comprar no te quita fortuna: el polvo se convierte en dominio.</p>
+      <h3 className="mt-5 font-cuento text-xl">Escrituras</h3>
+      {mias.length ? <div className="mt-2 grid grid-cols-2 gap-2.5">{mias.map((i) => <Escritura key={i} mini estado={estado} i={+i} />)}</div> : <p>Todavía no tiene dominios.</p>}
+      <h3 className="mt-5 font-cuento text-xl">Movimientos</h3>
+      {cuentas.length ? <ul className="mt-1 divide-y divide-[#a88422]/30">{cuentas.map((m) => (
+        <li key={m.id} className="flex items-baseline gap-3 py-1.5 leading-snug"><span className="min-w-0 flex-1">{m.motivo}</span><b className={`tabular-nums ${m.monto > 0 ? 'text-[#256b3c]' : 'text-vino'}`}>{signo(m.monto)}</b><span className="w-16 text-right tabular-nums">{m.saldo.toLocaleString('es')}</span></li>
+      ))}</ul> : <p>Empieza con {INICIO.toLocaleString('es')} ✨. Aquí se anotará cada punto que entre o salga.</p>}
+    </Ventana>
+  )
+}
+
+const CaraDado = ({ valor }) => <span className="cara-dado">{Array.from({ length: 9 }, (_, i) => (CARAS[valor].includes(i + 1) ? <i key={i} className={valor === 1 ? 'as' : ''} /> : <span key={i} />))}</span>
+const Resultado = ({ dados: [a, b] }) => (
+  <div className="resultado" role="img" aria-label={`Dados: ${a} y ${b}, total ${a + b}`}><CaraDado valor={a} /><CaraDado valor={b} /><b className="font-cuento text-4xl tabular-nums">= {a + b}</b></div>
+)
+
+function Jugador({ estado, rol, activo, enLinea, yo, alAbrir }) {
+  const j = estado.jugadores[rol]
+  return (
+    <button type="button" onClick={alAbrir} title={`Ver escrituras y movimientos de ${j.nombre}`} className={`pointer-events-auto flex min-w-0 flex-1 items-center gap-2.5 rounded-2xl text-left hover:brightness-115 border p-2 bajo:rounded-xl bajo:p-1.5 transition ${activo ? 'border-oro bg-[#4a3038]/90' : 'border-white/25 bg-noche/70'}`}>
       <Retrato rol={rol} className="size-12 lg:size-14 bajo:size-9" />
       <div className="min-w-0 flex-1">
         <p className="flex items-center gap-1.5 font-cuento text-lg leading-tight bajo:text-base bajo:leading-none"><span className="truncate">{j.nombre}</span>
           {enLinea != null && <span title={enLinea ? 'En línea' : 'Sin conexión'} className={`size-2.5 shrink-0 rounded-full ${enLinea ? 'bg-emerald-400' : 'bg-white/30'}`} />}</p>
         <p className="text-xl font-bold leading-tight tabular-nums text-[#f3d77f] bajo:text-base">{j.polvo.toLocaleString('es')} ✨</p>
-        <p className="truncate text-sm leading-tight text-white/75 bajo:hidden">{yo ? 'Tú · ' : ''}{n} {n === 1 ? 'dominio' : 'dominios'}{j.espera ? ' · en la niebla' : ''}</p>
+        <p className="truncate text-sm leading-tight text-white/85 tabular-nums">Fortuna {riqueza(estado, rol).toLocaleString('es')}{yo ? ' · Tú' : ''}{j.espera ? ' · en la niebla' : ''}</p>
       </div>
-    </div>
+    </button>
   )
 }
 
@@ -771,7 +979,8 @@ function Destellos() {
 /* ───────────────────────── 6) MUNDO 3D ───────────────────────── */
 // El tablero mide 13×13 unidades: esquinas de 2.5 y casillas de 2 × 2.5.
 
-const TIEMPO = { dados: 1900, paso: 430, llegar: 450 }
+// `leer`: pausa con los dados quietos para ver los puntos antes de que la ficha avance.
+const TIEMPO = { dados: 1900, leer: 1300, paso: 430, llegar: 450 }
 const corte = (n) => (n === 0 ? -6.5 : n === 6 ? 6.5 : 2 * n - 6)
 const centro3D = (i) => { const [f, c] = celda(i); return [(corte(c) + corte(c + 1)) / 2, (corte(f) + corte(f + 1)) / 2] }
 const casillaEn = (x, z) => TABLERO.findIndex((_, i) => { const [f, c] = celda(i); return x >= corte(c) && x <= corte(c + 1) && z >= corte(f) && z <= corte(f + 1) })
@@ -799,7 +1008,7 @@ const MUNDOS = {
     for (let k = 0; k < 11; k++) { const a = Math.PI * (0.95 + k * 0.11); u.arbol(Math.cos(a) * 4, Math.sin(a) * 3.3, 1.5 + (k % 3) * 0.45, '#24513d') }
     u.cil(0.65, 0.8, 0.9, '#6a4a33', 0, 0.45, -0.7); u.flota(u.img('buho', 3.1, 0, 1.05, -0.7), 0.16); u.simbolos(['✉', '♥'], 8, '#fff1cf')
   } },
-  'Banquete Virtual': { cielo: ATARDECER, suelo: '#75608a', luz: '#ffd890', hacer(u) {
+  'Banquete de los Dos': { cielo: ATARDECER, suelo: '#75608a', luz: '#ffd890', hacer(u) {
     u.mesa(0, 0.6, '#f7efe0'); u.toro(1.45, 0.16, '#e0b84a', 0, 2.7, -2); u.disco(1.35, '#a8d4ff', 0, 2.7, -2.05); u.flores(12)
   } },
   oraculo: { cielo: ['#070b26', '#1c2768', '#5b58a8'], suelo: '#4d5b8c', luz: '#ffe9a0', hacer(u) {
@@ -1006,6 +1215,14 @@ async function crearMotor(lienzo, { iconos, alTocar, alFallar }) {
   }))
   const lugar = (r, i) => { const [x, z] = centro3D(i), a = giroCasilla(i), d = r === 'princesa' ? -0.46 : 0.46; return new T.Vector3(x + Math.cos(a) * d - Math.sin(a) * 0.35, 0, z + Math.sin(a) * d + Math.cos(a) * 0.35) }
 
+  // Mazos de cartas sobre el tablero, como los de Suerte y Arca Comunal
+  for (const [n, titulo, fondo, x, z, giro] of [['buho', 'Retos', '#6b1d2f', -2.75, 0.35, 0.25], ['oraculo', 'Preguntas', '#24407e', 1.75, 2.75, -0.3]]) {
+    const g = new T.Group(); g.position.set(x, 0.06, z); g.rotation.y = giro; esc.add(g)
+    const dorso = new T.MeshStandardMaterial({ roughness: 0.6, map: pintar(256, 384, (c) => { c.fillStyle = '#fbf3de'; c.fillRect(0, 0, 256, 384); c.fillStyle = fondo; c.fillRect(14, 14, 228, 356); c.strokeStyle = '#e0b84a'; c.lineWidth = 6; c.strokeRect(28, 28, 200, 328); const im = tx[n].image, h = 220, w = h * im.width / im.height; c.drawImage(im, 128 - w / 2, 52, w, h); c.fillStyle = '#ffe9b0'; c.font = '400 46px "IM Fell DW Pica"'; c.textAlign = 'center'; c.fillText(titulo, 128, 326) }) })
+    const canto2 = mat('#efe3c4')
+    for (let k = 0; k < 6; k++) { const m = pieza(g, new T.BoxGeometry(1.05, 0.05, 1.55), [canto2, canto2, k === 5 ? dorso : canto2, canto2, canto2, canto2], (k % 2) * 0.03, 0.03 + k * 0.055, (k % 3) * 0.02); m.rotation.y = Math.sin(k * 4) * 0.05 }
+  }
+
   // Construcciones de los dominios
   const obras = new T.Group(); esc.add(obras)
   const construir = (planes) => {
@@ -1013,6 +1230,14 @@ async function crearMotor(lienzo, { iconos, alTocar, alFallar }) {
     for (const [i, p] of Object.entries(planes)) {
       const [x, z] = centro3D(+i), a = giroCasilla(+i), px = x + Math.sin(a) * 1.32, pz = z - Math.cos(a) * 1.32
       const b = pieza(obras, new T.CylinderGeometry(0.33, 0.38, 0.1, 28), mat(COLOR[p.de]), px, 0.06, pz); b.name = 'base'
+      const enTira = (lado, fuera) => [x + Math.cos(a) * lado + Math.sin(a) * fuera, z + Math.sin(a) * lado - Math.cos(a) * fuera]
+      const casita = (lado, w, h, largo, color, techo) => {
+        const g = new T.Group(), [cx, cz] = enTira(lado, 0.98); g.position.set(cx, 0.02, cz); g.rotation.y = -a; obras.add(g)
+        pieza(g, new T.BoxGeometry(largo, h, w), mat(color), 0, h / 2, 0)
+        const f = new T.Shape(); f.moveTo(-w * 0.62, 0); f.lineTo(0, w * 0.55); f.lineTo(w * 0.62, 0); f.closePath()
+        const t = pieza(g, new T.ExtrudeGeometry(f, { depth: largo * 1.12, bevelEnabled: false }), mat(techo), -largo * 0.56, h, 0); t.rotation.y = Math.PI / 2
+      }
+      if (p.nivel === 3) casita(-0.55, 0.42, 0.42, 0.72, '#c22f3d', '#8f1c2a'); else for (let k = 0; k < p.nivel; k++) casita(k ? 0.72 : -0.72, 0.34, 0.28, 0.36, '#2f8f4e', '#1f6b39')
       if (p.nivel) { const c = imagen(['', 'torreta', 'fortaleza', 'palacio'][p.nivel], [0, 1.25, 1.3, 1.85][p.nivel]); c.position.set(px, 0.1, pz); obras.add(c) }
       else { pieza(obras, new T.CylinderGeometry(0.025, 0.025, 0.95, 8), mat('#d4af37'), px, 0.55, pz); pieza(obras, new T.BoxGeometry(0.5, 0.3, 0.03), mat(COLOR[p.de]), px + 0.25, 0.85, pz); pieza(obras, new T.SphereGeometry(0.06, 12, 8), mat('#d4af37'), px, 1.05, pz) }
     }
@@ -1021,12 +1246,12 @@ async function crearMotor(lienzo, { iconos, alTocar, alFallar }) {
   // Dados: el resultado ya está decidido; la trayectoria rueda hasta mostrarlo.
   const VALOR = [2, 5, 1, 6, 3, 4] // +x −x +y −y +z −z
   const NORMAL = { 2: [1, 0, 0], 5: [-1, 0, 0], 1: [0, 1, 0], 6: [0, -1, 0], 3: [0, 0, 1], 4: [0, 0, -1] }
-  const TD = 0.92
-  const dadoMat = VALOR.map((v) => new T.MeshStandardMaterial({ roughness: 0.3, map: pintar(128, 128, (g) => { g.fillStyle = '#fffaf0'; g.fillRect(0, 0, 128, 128); g.fillStyle = v === 1 ? '#a81f3c' : '#241a2b'; for (const q of CARAS[v]) { g.beginPath(); g.arc(30 + ((q - 1) % 3) * 34, 30 + Math.floor((q - 1) / 3) * 34, v === 1 ? 17 : 12, 0, 7); g.fill() } }) }))
+  const TD = 1.2
+  const dadoMat = VALOR.map((v) => new T.MeshStandardMaterial({ roughness: 0.35, map: pintar(256, 256, (g) => { g.fillStyle = '#ffffff'; g.fillRect(0, 0, 256, 256); g.fillStyle = v === 1 ? '#c01733' : '#14101c'; for (const q of CARAS[v]) { g.beginPath(); g.arc(62 + ((q - 1) % 3) * 66, 62 + Math.floor((q - 1) / 3) * 66, v === 1 ? 42 : 29, 0, 7); g.fill() } }) }))
   const dados = [0, 1].map((k) => { const m = pieza(esc, new RoundedBoxGeometry(TD, TD, TD, 4, 0.13), dadoMat); m.visible = false; return { m, k, t0: 0, fin: new T.Quaternion(), eje: new T.Vector3(1, 0, 0.3).normalize(), desde: new T.Vector3(), hasta: new T.Vector3() } })
   const lanzar = (valores) => dados.forEach((d, k) => {
-    d.fin.setFromUnitVectors(new T.Vector3(...NORMAL[valores[k]]), new T.Vector3(0, 1, 0)).premultiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), (Math.random() - 0.5) * 1.1))
-    const az = control.getAzimuthalAngle(); d.desde.set(Math.sin(az) * 9 + (k ? 1.4 : -1.4), 5, Math.cos(az) * 9); d.hasta.set(k ? 0.35 : -1.35, 0, 2.55 + (k ? 0.35 : -0.2))
+    d.fin.setFromUnitVectors(new T.Vector3(...NORMAL[valores[k]]), new T.Vector3(0, 1, 0)).premultiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), (Math.random() - 0.5) * 0.7))
+    const az = control.getAzimuthalAngle(); d.desde.set(Math.sin(az) * 9 + (k ? 1.4 : -1.4), 5, Math.cos(az) * 9); d.hasta.set(k ? 0.55 : -1.35, 0, 2.35 + (k ? 0.3 : -0.15))
     const v = d.hasta.clone().sub(d.desde); d.eje.set(v.z, 0, -v.x).normalize(); d.t0 = reloj() + k * 0.09; d.m.visible = true; d.quieto = false
   })
   const BOTES = [[0, 0.3, 5], [0.3, 0.55, 1.7], [0.55, 0.73, 0.75], [0.73, 0.85, 0.25]]
@@ -1114,9 +1339,10 @@ async function crearMotor(lienzo, { iconos, alTocar, alFallar }) {
     cuadro = requestAnimationFrame(ciclo)
     const t = reloj(), dt = Math.min(0.05, t - previo); previo = t
     if (seguir && !activo && props?.moviendo) {
-      const enDados = t - dados[0].t0 < TIEMPO.dados / 1000, f = fichas[props.estado.tirada.por]
-      v.copy(enDados ? dados[0].hasta : f.g.position).setY(0.6)
-      const c = casa(), dir = c.p.sub(c.o).multiplyScalar(vertical ? 0.55 : 0.66); meta = { p: v.clone().add(dir), o: v.clone() }; fuerza = 2.4
+      const enDados = t - dados[0].t0 < (TIEMPO.dados + TIEMPO.leer - 200) / 1000, f = fichas[props.estado.tirada.por]
+      v.copy(enDados ? dados[0].hasta : f.g.position).setY(0.6); if (enDados) v.x = -0.4
+      // Los dados se miran casi desde arriba para que se lean los puntos.
+      const c = casa(), dir = enDados ? new T.Vector3(1.4, 9.5, 5.5) : c.p.sub(c.o).multiplyScalar(vertical ? 0.55 : 0.66); meta = { p: v.clone().add(dir), o: v.clone() }; fuerza = 2.4
     }
     if (meta) {
       const k = calma ? 1 : 1 - Math.exp(-dt * fuerza); camara.position.lerp(meta.p, k); control.target.lerp(meta.o, k)
@@ -1230,22 +1456,24 @@ function Evento({ lado, estado, puedo, ocupado, enviar, alCerrar }) {
   const hacer = (tipo, extra) => enviar({ tipo, por: p.actor, pid: p.id, ...extra })
   const B = (texto, tipo, estilo = 'oro', off = false) => <Boton key={texto} estilo={estilo} disabled={off || ocupado} onClick={() => hacer(tipo)} className="w-full">{texto}</Boton>
   const nivel = estado.planes[p.casilla]?.nivel ?? 0
+  const vales = c.vales && valesDe(estado, p.casilla)
+  const conEscritura = ['comprar', 'mejorar', 'renta'].includes(p.tipo)
   let cuerpo, acciones
 
   if (p.tipo === 'comprar') {
-    cuerpo = <><p>{REINOS[c.reino]}. Quien lo gobierna guarda este vale:</p><p className="mt-2 font-cuento text-xl italic">{c.vales[0]}</p><p className="mt-3">Si tu pareja cae aquí, te paga {renta(p.casilla, 0)} ✨ o un Favor Real.</p></>
-    acciones = [B(yo.polvo < c.precio ? `Cuesta ${c.precio} ✨ y no te alcanza` : `Gobernar por ${c.precio} ✨`, 'SI', 'oro', yo.polvo < c.precio), B('Seguir de largo', 'NO', 'claro')]
+    cuerpo = <><Escritura estado={estado} i={p.casilla} /><p className="mt-3 text-center">Con esta escritura guardas el vale:<span className="block font-cuento text-xl italic leading-tight text-balance">{vales[0]}</span></p></>
+    acciones = [B(yo.polvo < c.precio ? `Cuesta ${c.precio} ✨ y no te alcanza` : `Comprar por ${c.precio} ✨`, 'SI', 'oro', yo.polvo < c.precio), B('Seguir de largo', 'NO', 'claro')]
   } else if (p.tipo === 'mejorar') {
     const costo = costoMejora(p.casilla)
-    cuerpo = <><p>Este dominio es tuyo. Puedes levantar: <b>{NIVELES[nivel + 1]}</b>. El vale crecerá a:</p><p className="mt-2 font-cuento text-xl italic">{c.vales[nivel + 1]}</p></>
+    cuerpo = <><Escritura estado={estado} i={p.casilla} /><p className="mt-3 text-center">Siguiente: <b>{NIVELES[nivel + 1]}</b> <Casitas nivel={nivel + 1} className="h-6 align-middle" /><span className="block font-cuento text-xl italic leading-tight text-balance">{vales[nivel + 1]}</span></p></>
     acciones = [B(yo.polvo < costo ? `Cuesta ${costo} ✨ y no te alcanza` : `Construir por ${costo} ✨`, 'SI', 'oro', yo.polvo < costo), B('Ahora no', 'NO', 'claro')]
   } else if (p.tipo === 'renta') {
     const m = renta(p.casilla, nivel)
-    cuerpo = <p>Estás en tierras de {pareja.nombre}. Paga {m} ✨ o concede un Favor Real, que enciende una piedra del puente.</p>
+    cuerpo = <><Escritura estado={estado} i={p.casilla} /><p className="mt-3">Estás en tierras de {pareja.nombre}. Paga {m} ✨ o concede un Favor Real, que enciende una piedra del puente.</p></>
     acciones = [B('Pagar con un Favor Real', 'FAVOR'), B(yo.polvo < m ? `Pagar lo que tengo: ${yo.polvo} ✨` : `Pagar ${m} ✨`, 'PAGAR', 'claro')]
   } else if (p.tipo === 'favor-pedir') {
     cuerpo = <p>{pareja.nombre} quiere pagarte con un favor. Pide algo lindo y posible; podrá aceptarlo o elegir pagar.</p>
-    acciones = [<Escribir key="f" etiqueta="Tu Favor Real" ideas={IDEAS_FAVOR} ejemplo="Escribe tu favor o elige una idea" boton="Pedir este favor" ocupado={ocupado} alEnviar={(texto) => hacer('TEXTO', { texto })} />]
+    acciones = [<Escribir key="f" etiqueta="Tu Favor Real" ideas={IDEAS_FAVOR[modoDe(estado)]} ejemplo="Escribe tu favor o elige una idea" boton="Pedir este favor" ocupado={ocupado} alEnviar={(texto) => hacer('TEXTO', { texto })} />]
   } else if (p.tipo === 'favor-aceptar') {
     cuerpo = <><p>{pareja.nombre} te pide:</p><p className="mt-2 font-cuento text-2xl italic leading-snug">{p.texto}</p></>
     acciones = [B('Concedido', 'SI'), B('Prefiero otra opción', 'NO', 'claro')]
@@ -1253,8 +1481,8 @@ function Evento({ lado, estado, puedo, ocupado, enviar, alCerrar }) {
     cuerpo = <p className="font-cuento text-2xl leading-snug text-balance">{textoCarta(estado, p.carta)}</p>
     acciones = [B(p.mazo === 'buho' ? `¡Cumplido! +${PREMIO_CARTA} ✨` : `Ya respondí. +${PREMIO_CARTA} ✨`, 'SI'), <div key="x" className="flex gap-2">{!p.cambiada && B('Cambiar carta', 'CAMBIAR', 'claro')}{B('Saltar', 'NO', 'claro')}</div>]
   } else if (p.tipo === 'torre') {
-    cuerpo = <p>La distancia te rodea. Di en voz alta tres cosas que amas de {pareja.nombre}, paga el rescate o espera a que se despeje.</p>
-    acciones = [B('Ya dije mis tres cosas', 'SI'), B(`Pagar ${RESCATE} ✨`, 'PAGAR', 'claro', yo.polvo < RESCATE), B('Esperar un turno', 'NO', 'claro')]
+    cuerpo = <><p>La niebla te rodea. Sal gratis con esta misión para {pareja.nombre}:</p><p className="mt-2 font-cuento text-2xl italic leading-snug text-balance">{textoCarta(estado, p.carta ?? 'torre:0')}</p></>
+    acciones = [B('Misión cumplida', 'SI'), <div key="t" className="flex gap-2">{!p.cambiada && p.carta && B('Otra misión', 'CAMBIAR', 'claro')}{B(`Pagar ${RESCATE} ✨`, 'PAGAR', 'claro', yo.polvo < RESCATE)}</div>, B('Perder un turno', 'NO', 'claro')]
   } else if (p.tipo === 'hechizo') {
     cuerpo = <p>Rompe el hechizo regalando un deseo a {pareja.nombre}, o pierde tu próximo turno.</p>
     acciones = [<Escribir key="h" etiqueta="Mi deseo para ti" ejemplo="Te regalo…" boton="Regalar deseo" ocupado={ocupado} alEnviar={(texto) => hacer('TEXTO', { texto })} />, B('Perder un turno', 'NO', 'claro')]
@@ -1262,18 +1490,18 @@ function Evento({ lado, estado, puedo, ocupado, enviar, alCerrar }) {
     cuerpo = <p>El portal muestra un lugar lejano. ¿A dónde irían juntos? Al anotarlo recibes {PREMIO_PORTAL} ✨.</p>
     acciones = [<Escribir key="l" etiqueta="Nuestro destino" ejemplo="Una ciudad, una playa, un café…" boton="Guardar en el mapa" ocupado={ocupado} alEnviar={(texto) => hacer('TEXTO', { texto })} />, B('Seguir camino', 'NO', 'claro')]
   } else {
-    cuerpo = <><p>Aquí nadie paga ni pierde nada. Tómense un momento:</p><p className="mt-2 font-cuento text-2xl italic leading-snug">{TEMAS_JARDIN[p.tema]}</p></>
+    cuerpo = <><p>Aquí nadie paga ni pierde nada. Tómense un momento:</p><p className="mt-2 font-cuento text-2xl italic leading-snug">{textoCarta(estado, p.carta ?? 'jardin:0')}</p></>
     acciones = [B('Seguir la aventura', 'SI')]
   }
 
   return (
     <Ventana carta lado={lado} titulo={p.tipo.startsWith('favor') ? 'Favor Real' : c.nombre} alCerrar={alCerrar} cerrar="Ver el tablero">
-      <div className="mb-3 flex items-center gap-3 pr-10">
+      {conEscritura ? <p className="mb-2 pr-10 text-base">Turno de {yo.nombre}</p> : <div className="mb-3 flex items-center gap-3 pr-10">
         {!lado && p.tipo === 'carta' ? <img src={`/figuras/${p.mazo}.webp`} alt="" className="h-20 shrink-0" /> : <span className="grid size-14 shrink-0 place-items-center rounded-full bg-vino text-[#f3d77f] shadow-md ring-2 ring-oro ring-offset-2 ring-offset-pergamino"><I size={27} strokeWidth={1.7} aria-hidden="true" /></span>}
         <div><Titulo>{p.tipo.startsWith('favor') ? 'Favor Real' : c.nombre}</Titulo><p className="text-base">Turno de {yo.nombre}</p></div>
-      </div>
+      </div>}
       <div className="text-lg leading-snug">{cuerpo}</div>
-      {puedo ? <div className="mt-5 space-y-2.5">{acciones}</div>
+      {puedo ? <div className={conEscritura ? 'acciones' : 'mt-5 space-y-2.5'}>{acciones}</div>
         : <p className="mt-5 rounded-lg bg-[#d4af3730] p-3 text-center" role="status">{yo.nombre} {ACCION[p.tipo]}…</p>}
     </Ventana>
   )
@@ -1286,16 +1514,10 @@ function DetalleCasilla({ lado, estado, i, rol, enviar, ocupado, alCerrar }) {
   const mio = p && p.de === rol && estado.turno === rol && !estado.pendiente && estado.fase === 'juego'
   return (
     <Ventana lado={lado} titulo={c.nombre} alCerrar={alCerrar}>
-      <Titulo className="pr-10">{c.nombre}</Titulo>
-      {!c.precio ? <p className="mt-2 text-lg">{c.texto}</p> : <>
-        <p className="mt-1">{REINOS[c.reino]} · {p ? `gobierna ${estado.jugadores[p.de].nombre}` : `libre por ${c.precio} ✨`}</p>
-        <ol className="mt-4 space-y-2">
-          {c.vales.map((v, n) => (
-            <li key={n} className={`rounded-lg border p-2.5 leading-snug ${p?.nivel === n ? 'border-[#a88422] bg-[#d4af3738]' : 'border-transparent bg-black/4'}`}>
-              <span className="flex justify-between gap-3 font-bold"><span>{NIVELES[n]}</span><span className="tabular-nums">Pago: {renta(i, n)} ✨</span></span>{v}
-            </li>
-          ))}
-        </ol>
+      {!c.precio ? <><Titulo className="pr-10">{c.nombre}</Titulo><p className="mt-2 text-lg">{c.texto}</p></> : <>
+        <div className="pt-7"><Escritura estado={estado} i={i} /></div>
+        <h3 className="mt-4 font-cuento text-xl">Vales de este dominio</h3>
+        <ol className="mt-1 space-y-1">{valesDe(estado, i).map((v, n) => <li key={n} className={`rounded-lg px-2.5 py-1.5 leading-snug ${p?.nivel === n ? 'bg-[#d4af3745]' : ''}`}><b>{NIVELES[n]}:</b> {v}</li>)}</ol>
         {mio && p.nivel < 3 && <Boton className="mt-4 w-full" icono={Castle} disabled={ocupado || estado.mejoro || estado.jugadores[rol].polvo < costo}
           onClick={async () => { if (await enviar({ tipo: 'CONSTRUIR', por: rol, casilla: i, turno: estado.turnos })) alCerrar() }}>
           {estado.mejoro ? 'Ya construiste en este turno' : estado.jugadores[rol].polvo < costo ? `Mejorar cuesta ${costo} ✨` : `Construir por ${costo} ✨`}</Boton>}
@@ -1324,7 +1546,7 @@ function Libro({ estado, rol, enviar, alCerrar }) {
       {vacio && <p className="mt-3 text-lg">Aún está en blanco. Aquí aparecerán los vales de sus dominios, los favores, los deseos y los lugares que quieran conocer.</p>}
       {ROLES.map((r) => vales(r).length > 0 && (
         <section key={r} className="mt-5"><h3 className="font-cuento text-xl">Vales de {n(r)}</h3>
-          <ul className="mt-1 divide-y divide-[#a88422]/30">{vales(r).map(([i, p]) => <li key={i} className="py-2 leading-snug"><b>{TABLERO[i].nombre}</b><br />{TABLERO[i].vales[p.nivel]}</li>)}</ul></section>
+          <ul className="mt-1 divide-y divide-[#a88422]/30">{vales(r).map(([i, p]) => <li key={i} className="py-2 leading-snug"><b>{TABLERO[i].nombre}</b><br />{valesDe(estado, +i)[p.nivel]}</li>)}</ul></section>
       ))}
       {Object.keys(CLASES).map((clase) => { const l = estado.promesas.filter((p) => p.clase === clase); return l.length > 0 && (
         <section key={clase} className="mt-5"><h3 className="font-cuento text-xl">{CLASES[clase]}</h3>
@@ -1396,6 +1618,7 @@ function useTirada(estado) {
   const [pos, setPos] = useState(metas)
   const [hecha, setHecha] = useState(t?.id)
   const [vueltas, setVueltas] = useState(0)
+  const [quietos, setQuietos] = useState(false)
   const vista = useRef(t?.id)
   useEffect(() => {
     if (!t || t.id === vista.current) { vista.current = t?.id; setPos(metas); setHecha(t?.id); return }
@@ -1405,12 +1628,16 @@ function useTirada(estado) {
     const lento = calmado() ? 0 : 1
     setPos({ ...metas, [t.por]: t.desde })
     setVueltas((v) => v + 1)
+    setQuietos(false)
     sonar('dados')
-    for (let k = 1; k <= pasos; k++) relojes.push(setTimeout(() => { setPos((p) => ({ ...p, [t.por]: (t.desde + k) % TABLERO.length })); sonar('paso') }, lento * (TIEMPO.dados + (k - 1) * TIEMPO.paso)))
-    relojes.push(setTimeout(() => setHecha(t.id), lento * (TIEMPO.dados + pasos * TIEMPO.paso + TIEMPO.llegar)))
+    relojes.push(setTimeout(() => setQuietos(true), lento * (TIEMPO.dados - 150)))
+    const inicio = TIEMPO.dados + TIEMPO.leer
+    for (let k = 1; k <= pasos; k++) relojes.push(setTimeout(() => { setPos((p) => ({ ...p, [t.por]: (t.desde + k) % TABLERO.length })); sonar('paso') }, lento * (inicio + (k - 1) * TIEMPO.paso)))
+    relojes.push(setTimeout(() => setHecha(t.id), lento ? (inicio + pasos * TIEMPO.paso + TIEMPO.llegar) : 1200))
     return () => relojes.forEach(clearTimeout)
   }, [t?.id])
-  return { pos, vueltas, moviendo: Boolean(t) && t.id !== hecha }
+  const moviendo = Boolean(t) && t.id !== hecha
+  return { pos, vueltas, moviendo, quietos: moviendo && quietos }
 }
 
 const CORTINA = [[-8, 62, 95, -1], [38, 70, 100, 1], [-15, 20, 90, -1], [45, 25, 95, 1], [10, 45, 105, -1], [20, 5, 90, 1], [-20, 85, 100, -1], [50, 90, 95, 1], [5, -12, 90, -1], [48, -10, 90, 1]]
@@ -1454,11 +1681,13 @@ const Madera = ({ icono: I, children, aviso, principal, className = '', ...p }) 
 function Partida({ juego, silencio, setSilencio, animar, setAnimar }) {
   const { sala, estado, enviar, enviando, parejaEnLinea, conectado, error } = juego
   const enLinea = sala.modo === 'linea'
-  const { pos, vueltas, moviendo } = useTirada(estado)
+  const { pos, vueltas, moviendo, quietos } = useTirada(estado)
   const [ventana, setVentana] = useState(null) // 'libro' | 'cartas' | 'chat' | 'ajustes' | número de casilla
   const [oculta, setOculta] = useState(null)
   const [fiesta, setFiesta] = useState(false)
   const [luz, setLuz] = useState(null)
+  const [billetes, setBilletes] = useState([])
+  const [sello, setSello] = useState(null)
   const [bienvenida, setBienvenida] = useState(() => !leer('dosreinos:bienvenida', false))
   const [plano, setPlano] = useState(() => leer('dosreinos:plano', false))
   const [falla, setFalla] = useState(false)
@@ -1481,6 +1710,10 @@ function Partida({ juego, silencio, setSilencio, animar, setAnimar }) {
     const a = antes.current
     antes.current = estado
     if (a === estado) return
+    const viejas = new Set((a.cuentas ?? []).map((m) => m.id)), nuevas = (estado.cuentas ?? []).filter((m) => !viejas.has(m.id))
+    if (nuevas.length) setBilletes(nuevas.slice(-4))
+    const obra = Object.keys(estado.planes).find((i) => estado.planes[i].nivel !== a.planes[i]?.nivel)
+    if (obra) setSello({ i: +obra, id: `${obra}-${estado.planes[obra].nivel}` })
     if (estado.piedras > a.piedras) setLuz(frase('piedra', estado.piedras))
     if (estado.puente && !a.puente) { setFiesta(true); sonar('magia') }
     else if (estado.fase === 'final' && a.fase !== 'final') sonar('magia')
@@ -1491,6 +1724,8 @@ function Partida({ juego, silencio, setSilencio, animar, setAnimar }) {
     else if (ROLES.some((r) => estado.jugadores[r].polvo !== a.jugadores[r].polvo)) sonar('moneda')
   }, [estado, moviendo])
 
+  useEffect(() => { if (!billetes.length) return; const t = setTimeout(() => setBilletes([]), 4800); return () => clearTimeout(t) }, [billetes])
+  useEffect(() => { if (!sello) return; const t = setTimeout(() => setSello(null), 3200); return () => clearTimeout(t) }, [sello])
   useEffect(() => { if (!luz) return; const t = setTimeout(() => setLuz(null), 6500); return () => clearTimeout(t) }, [luz])
 
   // Chat: los mensajes se dan por leídos mientras la ventana está abierta.
@@ -1512,13 +1747,16 @@ function Partida({ juego, silencio, setSilencio, animar, setAnimar }) {
   useEffect(() => { if (listo) motor.current?.empezar() }, [listo])
   useEffect(() => { if (!es3D) setListo(false) }, [es3D])
 
+  // Mientras la ficha avanza, el marcador conserva los puntos de antes: suman al llegar, no al tirar.
+  const visto = moviendo ? antes.current : estado
+
   if (estado.fase === 'final' && !moviendo && !fiesta) return <Final juego={juego} />
 
   const tirar = () => { despertarAudio(); enviar({ tipo: 'TIRAR', por: rol, turno: estado.turnos }) }
   const cambiarPlano = (v) => { setPlano(v); guardar('dosreinos:plano', v); setFalla(false) }
   const enMundo = es3D && escena != null
   const llego = destino === escena
-  const mensaje = moviendo ? `${n(estado.tirada.por)} avanza ${estado.tirada.dados[0] + estado.tirada.dados[1]} casillas…`
+  const mensaje = moviendo ? !quietos ? `${n(estado.tirada.por)} lanza los dados…` : `${n(estado.tirada.por)} avanza ${estado.tirada.dados[0] + estado.tirada.dados[1]} casillas…`
     : P ? `${n(P.actor)} ${ACCION[P.tipo]}` : miTurno && enLinea ? 'Es tu turno' : `Turno de ${n(estado.turno)}`
 
   const verso = moviendo ? null : luz ?? (enLinea && !P && !miTurno ? frase('turno', estado.turnos) : null)
@@ -1535,12 +1773,13 @@ function Partida({ juego, silencio, setSilencio, animar, setAnimar }) {
             {enLinea && <span className="grid size-9 place-items-center" title={conectado ? 'Conectado' : 'Reconectando'}>{conectado ? <Wifi size={20} aria-label="Conectado" /> : <WifiOff size={20} className="text-rosa" aria-label="Reconectando" />}</span>}
             <Icono icono={Settings} etiqueta="Ajustes y sonido" className="pointer-events-auto" onClick={() => setVentana('ajustes')} />
           </div>
-          <div className="flex gap-2 lg:flex-col bajo:flex-col bajo:gap-1.5">{ROLES.map((r) => <Jugador key={r} estado={estado} rol={r} activo={estado.turno === r} yo={enLinea && r === rol} enLinea={enLinea ? (r === rol ? conectado : parejaEnLinea) : null} />)}</div>
-          <p className="mx-auto rounded-full bg-noche/65 px-4 py-1 text-center font-cuento text-lg leading-tight text-[#ffeeb8] lg:mr-0 bajo:mr-0 bajo:rounded-xl bajo:px-2.5 bajo:text-sm">Ronda {ronda(estado)} de {RONDAS}, {Math.min(estado.piedras, PIEDRAS)} de {PIEDRAS} piedras de luz</p>
+          <div className="flex gap-2 lg:flex-col bajo:flex-col bajo:gap-1.5">{ROLES.map((r) => <Jugador key={r} estado={visto} rol={r} alAbrir={() => setVentana(`bienes-${r}`)} activo={visto.turno === r} yo={enLinea && r === rol} enLinea={enLinea ? (r === rol ? conectado : parejaEnLinea) : null} />)}</div>
+          <p className="mx-auto rounded-full bg-noche/65 px-4 py-1 text-center font-cuento text-lg leading-tight text-[#ffeeb8] lg:mr-0 bajo:mr-0 bajo:rounded-xl bajo:px-2.5 bajo:text-sm">Ronda {ronda(visto)} de {RONDAS}, {Math.min(visto.piedras, PIEDRAS)} de {PIEDRAS} piedras de luz</p>
         </header>
 
         <div className="pointer-events-none fixed inset-x-0 bottom-0 z-20 flex flex-col items-center gap-2 px-2 pb-[max(8px,env(safe-area-inset-bottom))] bajo:gap-1 bajo:pl-28 bajo:pr-54">
           {error && <p role="alert" className="rounded-xl bg-vino px-4 py-2 text-lg">{error}</p>}
+          {quietos && <Resultado dados={estado.tirada.dados} />}
           {verso && <p key={verso} className="verso rounded-2xl bg-noche/75 px-4 py-1.5 text-center font-cuento text-lg italic leading-tight text-[#ffe9b8] text-balance">{verso}</p>}
           <div className="flex items-center gap-2">
             <p role="status" className="rounded-full bg-noche/75 px-5 py-1.5 text-center font-cuento text-xl leading-tight bajo:px-3.5 bajo:text-base">{mensaje}</p>
@@ -1561,6 +1800,9 @@ function Partida({ juego, silencio, setSilencio, animar, setAnimar }) {
 
       {quiereCarta && llego && !(es3D && !listo) && <Evento key={P.id} lado={es3D} estado={estado} puedo={puedo} ocupado={enviando} enviar={enviar} alCerrar={() => setOculta(P.id)} />}
       {typeof ventana === 'number' && llego && <DetalleCasilla lado={es3D} estado={estado} i={ventana} rol={rol} enviar={enviar} ocupado={enviando || moviendo} alCerrar={() => setVentana(null)} />}
+      {billetes.length > 0 && !moviendo && <ul className="billetes" role="status">{billetes.map((m) => <Billete key={m.id} m={m} nombre={n(m.r)} />)}</ul>}
+      {sello && !moviendo && <div className="sellada" key={sello.id} role="status"><Escritura estado={estado} i={sello.i} /><span className="cera">{estado.planes[sello.i].nivel ? 'Construido' : 'Vendido'}</span></div>}
+      {ROLES.map((r) => ventana === `bienes-${r}` && <Bienes key={r} estado={estado} rol={r} alCerrar={() => setVentana(null)} />)}
       {ventana === 'libro' && <Libro estado={estado} rol={rol} enviar={enviar} alCerrar={() => setVentana(null)} />}
       {ventana === 'cartas' && <NuestrasCartas estado={estado} rol={rol} enviar={enviar} ocupado={enviando} alCerrar={() => setVentana(null)} />}
       {ventana === 'chat' && <Chat estado={estado} rol={rol} enviar={enviar} ocupado={enviando} alCerrar={() => setVentana(null)} />}
@@ -1693,7 +1935,7 @@ function Tarjeta({ estado, alCerrar }) {
 function Bienvenida({ alCerrar }) {
   const pasos = [
     [<span key="d" className="flex gap-1.5" style={{ '--d': '30px' }}><Dado valor={5} vueltas={0} /><Dado valor={3} vueltas={0} /></span>, 'Tira los dados'],
-    [<span key="c" className="flex items-end"><img src="/figuras/torreta.webp" alt="" className="h-14" /><img src="/figuras/buho.webp" alt="" className="-ml-1 h-12" /></span>, 'Compra planes o responde cartas'],
+    [<span key="c" className="flex items-end"><img src="/figuras/torreta.webp" alt="" className="h-14" /><img src="/figuras/buho.webp" alt="" className="-ml-1 h-12" /></span>, 'Compra dominios o responde cartas'],
     [<svg key="p" viewBox="0 0 90 44" className="w-20" aria-hidden="true">{[0, 1, 2, 3, 4].map((k) => { const t = (k + 0.5) / 5; return <rect key={k} x="-7.5" y="-5" width="15" height="10" rx="3" transform={`translate(${6 + 78 * t} ${36 - 88 * t * (1 - t)}) rotate(${Math.atan2(-88 * (1 - 2 * t), 78) * 57.3})`} className="piedra luz" stroke="#b8860b" /> })}</svg>, 'Enciendan juntos el puente'],
   ]
   return (
@@ -1711,7 +1953,7 @@ function Final({ juego }) {
   const { estado, enviar, enviando, sala, salir, error } = juego
   const [libro, setLibro] = useState(false)
   const [tarjeta, setTarjeta] = useState(false)
-  const { ganador, decreto, motivo } = estado.final
+  const { ganador, decreto } = estado.final
   const n = (r) => estado.jugadores[r].nombre
   const rol = sala.modo === 'linea' ? sala.rol : ganador ?? 'princesa'
   return (
@@ -1723,7 +1965,7 @@ function Final({ juego }) {
         <p className="mt-2 text-center text-lg">{estado.puente ? 'Y juntos completaron el Puente del Reencuentro.' : `Encendieron ${estado.piedras} de ${PIEDRAS} piedras. El puente los espera en la próxima aventura.`}</p>
         <dl className="mt-5 grid grid-cols-2 gap-3">{ROLES.map((r) => (
           <div key={r} className="flex flex-col items-center rounded-xl bg-[#d4af3726] p-3 text-center"><Retrato rol={r} className="size-16" /><dt className="mt-1 max-w-full truncate font-cuento text-xl">{n(r)}</dt>
-            <dd className="text-xl font-bold tabular-nums">{(motivo === 'meta' ? estado.jugadores[r].polvo : riqueza(estado, r)).toLocaleString('es')} ✨</dd><dd className="text-base">{motivo === 'meta' ? 'en polvo de estrellas' : 'entre polvo y dominios'}</dd></div>
+            <dd className="text-xl font-bold tabular-nums">{riqueza(estado, r).toLocaleString('es')} ✨</dd><dd className="text-base leading-tight">{estado.jugadores[r].polvo.toLocaleString('es')} en polvo + {invertido(estado, r).toLocaleString('es')} en dominios</dd></div>
         ))}</dl>
         {decreto ? <p className="mt-5 text-center text-lg">Decreto Real:<br /><span className="font-cuento text-2xl italic wrap-anywhere">{decreto}</span></p>
           : !ganador || rol === ganador ? <Escribir etiqueta={ganador ? `Decreto Real de ${n(ganador)}: elige la próxima cita` : 'Decreto Real: elijan juntos la próxima cita'} ejemplo="Nuestra próxima cita será…" boton="Sellar decreto" ocupado={enviando} alEnviar={(texto) => enviar({ tipo: 'DECRETO', por: rol, texto })} />
@@ -1797,11 +2039,11 @@ function Inicio({ juego }) {
   const ir = (v) => { setError(''); setVista(v) }
   const pedir = async (fn) => { setOcupado(true); setError(''); try { await fn() } catch (e) { setError(e.message) } finally { setOcupado(false) } }
 
-  const crear = () => pedir(async () => abrirLinea(await rpc('crear_sala', { p_rol: rol, p_estado: nuevaPartida({ [rol]: nombre }) })))
+  const crear = () => pedir(async () => abrirLinea(await rpc('crear_sala', { p_rol: rol, p_estado: nuevaPartida({ [rol]: nombre }, [], { vistas: leer(K_VISTAS, []) }) })))
   const unirse = () => pedir(async () => {
     const r = await rpc('unirse_sala', { p_codigo: codigo })
     // El lugar ya es nuestro: aunque falle el nombre, la sala queda guardada y se puede reintentar.
-    const estado = jugar(r.estado, { tipo: 'ENTRAR', por: r.rol, nombre })
+    const estado = jugar(r.estado, { tipo: 'ENTRAR', por: r.rol, nombre, vistas: leer(K_VISTAS, []) })
     const g = await rpc('guardar_sala', { p_codigo: r.codigo, p_token: r.token, p_version: r.version, p_estado: estado }).catch(() => null)
     abrirLinea(g?.ok ? { ...r, version: g.version, estado } : g ? { ...r, version: g.version, estado: g.estado } : r)
     history.replaceState(null, '', location.pathname)
@@ -1834,8 +2076,8 @@ function Inicio({ juego }) {
           <label className="block font-bold">Código de sala<input className={`${CAMPO} mt-1 text-center text-2xl! uppercase tracking-[.25em]`} maxLength={6} autoCapitalize="characters" autoComplete="off" spellCheck={false} value={codigo} onChange={(e) => setCodigo(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))} /></label>{nombreCampo}
           <Boton type="submit" className="w-full" disabled={!nombre.trim() || codigo.length !== 6 || ocupado}>{ocupado ? 'Entrando…' : 'Entrar a la sala'}</Boton>{volver}</form> : <Configurar volver={volver} />)}
         {vista === 'config' && <Configurar volver={volver} />}
-        {vista === 'local' && <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); abrirLocal(jugar(nuevaPartida({ princesa: nombres.princesa }), { tipo: 'ENTRAR', por: 'principe', nombre: nombres.principe })) }}>
-          <Titulo>Una sola pantalla</Titulo><p>Para compartir pantalla en videollamada o jugar cuando estén juntos.</p>
+        {vista === 'local' && <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); abrirLocal(jugar(nuevaPartida({ princesa: nombres.princesa }, [], { modo: 'local', vistas: leer(K_VISTAS, []) }), { tipo: 'ENTRAR', por: 'principe', nombre: nombres.principe })) }}>
+          <Titulo>Una sola pantalla</Titulo><p>Para jugar cuando estén juntos: los retos y vales incluyen comida, películas y planes en persona.</p>
           {ROLES.map((r) => <label key={r} className="flex items-center gap-3 font-bold"><Retrato rol={r} /><span className="flex-1">{TITULO[r]}<input className={`${CAMPO} mt-1 font-normal`} maxLength={20} value={nombres[r]} onChange={(e) => setNombres({ ...nombres, [r]: e.target.value })} /></span></label>)}
           <Boton type="submit" className="w-full" disabled={!nombres.princesa.trim() || !nombres.principe.trim()}>Comenzar la aventura</Boton>{volver}</form>}
         {error && <p role="alert" className="mt-3 font-bold text-vino">{error}</p>}

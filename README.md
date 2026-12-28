@@ -13,10 +13,14 @@ Un juego de mesa de cuento de hadas para enamorados a distancia. Cada persona ju
 ## Cómo se juega
 
 - Empiezan con 1,000 ✨ y ganan 200 ✨ cada vez que pasan por **El Portal del Alba**.
-- Los **8 dominios** guardan vales reales: planes para hoy por videollamada y promesas para cuando se vean. Crecen de Terreno a Torreta, Fortaleza y Palacio Real.
+- Los **8 dominios** tienen su escritura y guardan vales reales. Crecen de Terreno a Torreta (una casita), Fortaleza (dos) y Palacio Real (hotel).
+- **A distancia** salen retos rápidos para la llamada. Los planes con comida, películas o abrazos salen al jugar en **una sola pantalla**.
+- Las cartas **no se repiten**, ni en otra partida, hasta que hayan salido todas.
 - Si caes en el dominio de tu pareja, pagas ✨ o concedes un **Favor Real**.
 - Cada reto del Búho, pregunta del Oráculo o Favor Real cumplido enciende **1 piedra** del puente. Con 10 piedras antes de que acabe la ronda 15, la niebla se disipa y los dos se reencuentran.
-- Gana quien llegue a 2,500 ✨ o tenga más riqueza tras 15 rondas. Quien gana dicta el **Decreto Real**.
+- La **fortuna** es el polvo más el valor de los dominios. Gana quien llegue a 2,500 ✨ de fortuna o tenga más tras 15 rondas.
+- Toca el marcador de cada reino para ver sus escrituras y **cada punto que entró o salió**.
+- Quien gana dicta el **Decreto Real**.
 - Cualquier carta se puede cambiar una vez o saltar, sin castigo.
 - En **Cartas** pueden agregar sus propios retos y preguntas.
 - Al terminar, **Crear Tarjeta de Victoria** genera una imagen vertical 9:16 para historias o TikTok.
