@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CARTAS, META, TABLERO, cartasDe, riqueza, textoCarta, valesDe, jugar, nuevaPartida, renta, resumen, revisarConexion } from '../src/App.jsx'
+import { CARTAS, ESTRELLAS, META, PIEDRAS, TINTA, pregunta, sincronia, TABLERO, cartasDe, riqueza, textoCarta, valesDe, jugar, nuevaPartida, renta, resumen, revisarConexion } from '../src/App.jsx'
 
 const partida = () => { const s = jugar(nuevaPartida({ princesa: 'Ana' }), { tipo: 'ENTRAR', por: 'principe', nombre: 'Leo' }); s.turno = 'princesa'; return s }
 const ir = (s, casilla) => { // coloca a quien juega para caer justo en la casilla con un 1+1
@@ -12,7 +12,8 @@ const resp = (s, tipo, extra) => jugar(s, { tipo, por: s.pendiente.actor, pid: s
 describe('tablero', () => {
   it('tiene 20 casillas con el reparto pedido', () => {
     const n = (t) => TABLERO.filter((c) => c.tipo === t).length
-    expect([TABLERO.length, n('plan'), n('buho'), n('oraculo'), n('portal')]).toEqual([20, 8, 3, 3, 2])
+    expect([TABLERO.length, n('plan'), n('buho'), n('oraculo'), n('portal')]).toEqual([20, 8, 1, 2, 1])
+    for (const x of ['conoces', 'dibujo', 'latidos', 'sorpresa']) expect(n(x)).toBe(1)
     expect([0, 5, 10, 15].map((i) => TABLERO[i].tipo)).toEqual(['salida', 'torre', 'jardin', 'hechizo'])
     for (const modo of ['linea', 'local']) for (const m of ['buho', 'oraculo', 'torre']) expect(cartasDe(m, modo).length).toBeGreaterThanOrEqual(20)
     for (const c of TABLERO.filter((x) => x.precio)) expect([c.vales.length, c.juntos.length]).toEqual([4, 4])
@@ -174,5 +175,70 @@ describe('puntos', () => {
   it('la meta cuenta polvo y dominios, y gana la fortuna mayor', () => {
     const s = partida(); s.jugadores.princesa.polvo = META - 250; s.planes[13] = { de: 'princesa', nivel: 0 }; s.planes[1] = { de: 'princesa', nivel: 0 }
     expect(resp(ir(s, 10), 'SI').final).toMatchObject({ motivo: 'meta', ganador: 'princesa' })
+  })
+})
+
+describe('juegos para dos', () => {
+  const de = (s, por, tipo, extra) => jugar(s, { tipo, por, pid: s.pendiente.id, ...extra })
+  const polvos = (s) => [s.jugadores.princesa.polvo, s.jugadores.principe.polvo]
+  it('espejo: premia a los dos solo si coinciden y no acepta cambiar la respuesta', () => {
+    const c = ir(partida(), 12)
+    expect(pregunta(c, c.pendiente).q).toContain('Ana')
+    let s = de(c, 'principe', 'RESPONDER', { opcion: 2 })
+    expect(de(s, 'principe', 'RESPONDER', { opcion: 1 })).toBe(s)
+    expect(de(s, 'princesa', 'RESPONDER', { opcion: 7 })).toBe(s)
+    expect(de(s, 'princesa', 'CAMBIAR')).toBe(s)
+    const si = de(s, 'princesa', 'RESPONDER', { opcion: 2 }), no = de(s, 'princesa', 'RESPONDER', { opcion: 0 })
+    expect([polvos(si), si.piedras, polvos(no), no.piedras]).toEqual([[1050, 1050], 1, [1000, 1000], 0])
+    expect(de(si, 'principe', 'SEGUIR')).toBe(si)
+    expect(de(si, 'princesa', 'SEGUIR')).toMatchObject({ turno: 'principe', pendiente: null })
+  })
+  it('todas las preguntas del espejo tienen nombre y cuatro opciones', () => {
+    for (const q of CARTAS.conoces) { expect(q).toContain('{n}'); expect(new Set(q.split('|')).size).toBe(5) }
+  })
+  it('dibujo: solo dibuja quien tiene el turno, acepta sin tildes y limita el tamaño', () => {
+    const c = ir(partida(), 9); c.pendiente.carta = 'dibujo:0'
+    expect(de(c, 'principe', 'TRAZOS', { trazos: [] })).toBe(c)
+    let s = de(c, 'princesa', 'TRAZOS', { rev: 3, trazos: Array.from({ length: 40 }, () => ({ c: 1, p: Array(400).fill(1234.5) })) })
+    expect(s.pendiente.trazos.flatMap((t) => t.p).length).toBeLessThanOrEqual(TINTA)
+    expect(s.pendiente.trazos[0].p[0]).toBe(1000)
+    expect(JSON.stringify(s).length).toBeLessThan(60000)
+    s = de(s, 'principe', 'ADIVINAR', { texto: 'una casa' }); expect(s.pendiente.fin).toBeUndefined()
+    expect(de(s, 'princesa', 'ADIVINAR', { texto: 'corazón' })).toBe(s)
+    s = de(s, 'principe', 'ADIVINAR', { texto: 'un CORAZON!' })
+    expect([polvos(s), s.piedras]).toEqual([[1050, 1050], 1])
+  })
+  it('latidos: más sincronía, más premio', () => {
+    const jugada = (a, b) => { const s = de(ir(partida(), 14), 'princesa', 'RITMO', { ms: a }); return de(s, 'principe', 'RITMO', { ms: b }) }
+    expect(sincronia(600, 600)).toBe(100)
+    expect([jugada(600, 600), jugada(600, 420), jugada(300, 900)].map((s) => [s.jugadores.princesa.polvo, s.piedras])).toEqual([[1100, 1], [1070, 0], [1020, 0]])
+  })
+  it('sorpresa: salen las tres y cada una se resuelve', () => {
+    let s = partida(); const vistas = []
+    for (let k = 0; k < 3; k++) { s.turnos = 0; s = ir(s, 17); vistas.push(s.pendiente.carta); s = de(s, s.pendiente.actor, 'NO') }
+    expect(new Set(vistas).size).toBe(3)
+    const con = (k) => { const c = ir(partida(), 17); c.pendiente.carta = `sorpresa:${k}`; return c }
+    expect(polvos(de(con(0), 'princesa', 'ATRAPAR', { cuantas: 999 }))).toEqual([1000 + ESTRELLAS * 5, 1000 + ESTRELLAS * 5])
+    expect(polvos(de(con(1), 'princesa', 'SI'))).toEqual([1040, 1040])
+    expect(polvos(de(con(1), 'princesa', 'PAGAR'))).toEqual([970, 1000])
+    const d = de(con(2), 'principe', 'GOLPES'); expect(d.pendiente.fin).toBeUndefined()
+    expect(polvos(de(d, 'princesa', 'GOLPES'))).toEqual([1060, 1060])
+  })
+  it('regalo: se abre antes que la casilla, una sola vez, y la nota va al Libro', () => {
+    let s = partida(); s.regalos = undefined // partida guardada antes de que existieran
+    const dar = (x, casilla, clase, texto) => jugar(x, { tipo: 'REGALO', por: 'principe', casilla, clase, texto })
+    expect(dar(s, 1, 'nota', ' ')).toBe(s); expect(dar(s, 1, 'constructor')).toBe(s)
+    s = dar(s, 1, 'nota', 'Me encantas'); expect(dar(s, 1, 'flor')).toBe(s)
+    s = dar(s, 2, 'flor'); expect(dar(s, 3, 'flor')).toBe(s)
+    expect(polvos(s)).toEqual([1000, 950])
+    s = ir(s, 1); expect(s.pendiente).toMatchObject({ tipo: 'regalo', actor: 'princesa', texto: 'Me encantas' })
+    s = resp(s, 'SI'); expect(s.pendiente.tipo).toBe('comprar'); expect(polvos(s)).toEqual([1020, 950])
+    expect(resumen(s)).toContain('Me encantas (de Leo para Ana)'); expect(s.regalos).toHaveLength(1)
+    s = resp(s, 'NO'); expect(ir(s, 2).pendiente.tipo).toBe('carta') // su propio regalo no lo encuentra quien lo escondió
+  })
+  it('completar el puente durante un juego deja ver el resultado', () => {
+    const c = ir(partida(), 12); c.piedras = PIEDRAS - 1
+    let s = de(c, 'princesa', 'RESPONDER', { opcion: 1 }); s = de(s, 'principe', 'RESPONDER', { opcion: 1 })
+    expect(s.puente).toBe(true); expect(s.pendiente.fin.piedra).toBe(true); expect(polvos(s)).toEqual([1150, 1150])
   })
 })

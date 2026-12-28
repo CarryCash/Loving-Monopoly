@@ -15,6 +15,12 @@ Un juego de mesa de cuento de hadas para enamorados a distancia. Cada persona ju
 - Empiezan con 1,000 ✨ y ganan 200 ✨ cada vez que pasan por **El Portal del Alba**.
 - Los **8 dominios** tienen su escritura y guardan vales reales. Crecen de Terreno a Torreta (una casita), Fortaleza (dos) y Palacio Real (hotel).
 - **A distancia** salen retos rápidos para la llamada. Los planes con comida, películas o abrazos salen al jugar en **una sola pantalla**.
+- Cuatro casillas son **juegos para los dos a la vez**:
+  - **Espejo de los Dos:** responden en secreto; si coinciden, ganan.
+  - **Pincel Encantado:** una persona dibuja en vivo y la otra adivina.
+  - **Dos Latidos:** tocan un corazón al mismo ritmo.
+  - **Casilla Sorpresa:** lluvia de estrellas, ladrón de besos o dragón.
+- **Regalos secretos:** toca cualquier casilla para esconder una flor o una nota. Tu pareja la descubre al caer ahí. Cada quien puede tener dos escondidos.
 - Las cartas **no se repiten**, ni en otra partida, hasta que hayan salido todas.
 - Si caes en el dominio de tu pareja, pagas ✨ o concedes un **Favor Real**.
 - Cada reto del Búho, pregunta del Oráculo o Favor Real cumplido enciende **1 piedra** del puente. Con 10 piedras antes de que acabe la ronda 15, la niebla se disipa y los dos se reencuentran.

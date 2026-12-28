@@ -4,7 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { createClient } from '@supabase/supabase-js'
 import {
   ArrowLeft, Bird, BookHeart, Castle, Check, CloudFog, Copy, Crown, Dices, Download, Flower2, Heart, HeartHandshake, Hourglass,
-  ImageDown, LocateFixed, Mail, Map as MapIcon, MessageCircleHeart, Music, PenLine, Plus, Settings, Share2, Sparkles, Star, Sunrise, Trash2, Users, Utensils, Clapperboard,
+  Gift, HeartPulse, ImageDown, Palette, PartyPopper, Puzzle, Undo2, LocateFixed, Mail, Map as MapIcon, MessageCircleHeart, Music, PenLine, Plus, Settings, Share2, Sparkles, Star, Sunrise, Trash2, Users, Utensils, Clapperboard,
   Mic2, Volume2, VolumeX, Wifi, WifiOff, X,
 } from 'lucide-react'
 
@@ -36,21 +36,21 @@ export const TABLERO = [
   { tipo: 'portal', nombre: 'Portal de los Sueños', icono: MapIcon, texto: 'Anoten un lugar que quieran conocer juntos algún día.' },
   { tipo: 'plan', reino: 'espejo', nombre: 'Noche de Juglares', icono: Mic2, precio: 180, vales: ['Tararear una canción hasta que tu pareja la adivine', 'Cantar un coro con voz de ópera', 'Un dúo: un verso cada quien', 'Un concierto privado de un minuto, con dedicatoria'],
     juntos: ['Cantar un coro usando algo como micrófono', 'Karaoke de tres canciones', 'Coreografía inventada entre los dos', 'Concierto privado con público, aplausos y repetición'] },
-  { tipo: 'buho', nombre: 'Búho Mensajero', icono: Bird, texto: 'Un reto rápido. Al cumplirlo se enciende una piedra del puente.' },
+  { tipo: 'dibujo', nombre: 'Pincel Encantado', icono: Palette, texto: 'Una persona dibuja con el dedo y la otra adivina. Si acierta, los dos ganan 50 ✨ y una piedra.' },
   { tipo: 'jardin', nombre: 'Jardín del Descanso', icono: Flower2, texto: 'Casilla segura: aquí solo se viene a conversar.' },
   { tipo: 'plan', reino: 'promesa', nombre: 'El Gran Baile', icono: Sparkles, precio: 200, vales: [
     'Bailar una canción lenta cuando nos veamos', 'Bailar tres canciones, donde sea que estemos', 'Salir a bailar una noche', 'Una noche elegante de baile, de principio a fin'],
     juntos: ['Bailar una canción lenta ahora mismo', 'Bailar tres canciones en la sala', 'Salir a bailar una noche', 'Una noche elegante de baile, de principio a fin'] },
-  { tipo: 'oraculo', nombre: 'Oráculo de la Estrella', icono: Star, texto: 'Una pregunta para conversar. Al responderla se enciende una piedra del puente.' },
+  { tipo: 'conoces', nombre: 'Espejo de los Dos', icono: Puzzle, texto: '¿Qué tanto se conocen? Los dos responden en secreto. Si coinciden, ganan 50 ✨ y una piedra.' },
   { tipo: 'plan', reino: 'promesa', nombre: 'Abrazo del Alba', icono: HeartHandshake, precio: 220, vales: [
     'Un abrazo de un minuto entero al reencontrarnos', 'Un abrazo de 10 minutos sin celulares', 'Un abrazo de media hora', 'Ver juntos un amanecer abrazados'],
     juntos: ['Un abrazo de un minuto entero', 'Un abrazo de 10 minutos sin celulares', 'Una siesta con abrazo incluido', 'Ver juntos un amanecer abrazados'] },
-  { tipo: 'portal', nombre: 'Portal del Horizonte', icono: MapIcon, texto: 'Anoten un lugar que quieran conocer juntos algún día.' },
+  { tipo: 'latidos', nombre: 'Dos Latidos', icono: HeartPulse, texto: 'Toquen un corazón al mismo ritmo. Mientras más se sincronicen, más ganan los dos.' },
   { tipo: 'hechizo', nombre: 'Hechizo de Distancia', icono: Hourglass, texto: 'Pierdes un turno o regalas un deseo a tu pareja.' },
   { tipo: 'plan', reino: 'promesa', nombre: 'Cena Real', icono: Utensils, precio: 240, vales: [
     'Un postre invitado', 'Una comida en su lugar favorito', 'Una cena preparada en casa', 'Una cena especial, con todo invitado'],
     juntos: ['Un postre invitado', 'Una comida en su lugar favorito', 'Una cena preparada en casa', 'Una cena especial, con todo invitado'] },
-  { tipo: 'buho', nombre: 'Búho Mensajero', icono: Bird, texto: 'Un reto rápido. Al cumplirlo se enciende una piedra del puente.' },
+  { tipo: 'sorpresa', nombre: 'Casilla Sorpresa', icono: PartyPopper, texto: 'Puede llover estrellas, aparecer un ladrón de besos o un dragón que se vence entre los dos.' },
   { tipo: 'plan', reino: 'promesa', nombre: 'Decreto de Sí a Todo', icono: Crown, precio: 280, vales: [
     'Elegir el próximo plan sin negociar', 'Una hora de sí a los planes', 'Una tarde de sí a los planes', 'Un día entero de sí a los planes'],
     juntos: ['Elegir el próximo plan sin negociar', 'Una hora de sí a los planes', 'Una tarde de sí a los planes', 'Un día entero de sí a los planes'] },
@@ -221,10 +221,55 @@ export const CARTAS = {
     '¿Qué te gustaría soltar o dejar de cargar hoy?', '¿Qué cosa nueva descubriste hace poco?', '¿Cómo está tu energía del uno al diez?',
     '¿Qué fue lo más raro que te pasó esta semana?', '¿Qué te gustaría celebrar, aunque sea pequeño?', '¿Qué harías con una tarde libre?',
   ],
+  // Pregunta|opciones. {n} es la persona de la que se habla.
+  conoces: [
+    '¿Qué plan elige {n} para un domingo?|Dormir hasta tarde|Salir a pasear|Ver series|Comer rico',
+    '¿Qué le cambia el ánimo más rápido a {n}?|Una canción|Un abrazo|Comida rica|Un buen chiste',
+    '¿Qué superpoder elegiría {n}?|Teletransportarse|Leer mentes|Volar|Detener el tiempo',
+    '¿Cuál es el antojo favorito de {n}?|Algo dulce|Algo salado|Algo picante|Una bebida',
+    '¿Dónde viviría {n} una temporada?|Playa|Montaña|Gran ciudad|Pueblo tranquilo',
+    '¿Qué hace {n} cuando algo le preocupa?|Lo cuenta enseguida|Se queda en silencio|Se distrae|Busca una solución',
+    '¿Qué regalo le haría más ilusión a {n}?|Una carta|Un viaje|Algo hecho a mano|Una sorpresa graciosa',
+    '¿Qué estación prefiere {n}?|Primavera|Verano|Otoño|Invierno',
+    '¿Qué película pondría {n} hoy?|Comedia|Terror|Romance|Acción',
+    '¿Qué mascota elegiría {n}?|Perro|Gato|Algo exótico|Ninguna',
+    '¿A qué hora está {n} en su mejor momento?|Al amanecer|Al mediodía|Al atardecer|De madrugada',
+    '¿Qué haría {n} primero con un premio de lotería?|Viajar|Ahorrar|Comprar casa|Repartir regalos',
+    '¿Qué le da más miedo a {n}?|Las alturas|Los insectos|La oscuridad|Hablar en público',
+    '¿Qué lleva siempre {n} en un viaje?|Audífonos|Comida|Demasiada ropa|Casi nada',
+    '¿Qué le gusta más a {n} de una fiesta?|La música|La comida|Conversar|Irse temprano',
+    '¿Cómo pide {n} una pizza?|Clásica de queso|Con mucha carne|Con vegetales|Con piña',
+    '¿Qué tarea de la casa evita {n}?|Lavar platos|Doblar ropa|Limpiar el baño|Cocinar',
+    '¿Qué haría {n} en una isla desierta?|Explorar|Construir refugio|Tomar el sol|Pedir rescate',
+    '¿Qué le gusta recibir a {n} por la mañana?|Un audio|Un mensaje largo|Una foto|Silencio hasta despertar bien',
+    '¿Qué deporte probaría {n}?|Natación|Escalada|Baile|Ver a otros desde el sofá',
+    '¿Qué lugar de un cuento elegiría {n}?|Un castillo|Un bosque mágico|Un barco pirata|Una casita de dulces',
+    '¿Qué talento le gustaría tener a {n}?|Cantar|Dibujar|Cocinar|Hablar muchos idiomas',
+    '¿Qué dice más {n}?|Ya voy|Tengo hambre|Tengo sueño|Te quiero',
+    '¿Qué hace {n} al perder en un juego?|Pide revancha|Se ríe|Dice que hubo trampa|Cambia de juego',
+    '¿Qué detalle nota primero {n} en alguien?|Los ojos|La sonrisa|La voz|La forma de vestir',
+    '¿Qué postre salvaría {n} de un incendio?|Helado|Pastel de chocolate|Galletas|Fruta',
+    '¿Qué le gusta más a {n} de nosotros?|Cómo nos reímos|Cómo hablamos|Cómo nos cuidamos|Cómo soñamos',
+    '¿Cómo celebraría {n} su cumpleaños ideal?|Gran fiesta|Cena tranquila|De viaje|Todo el día en pijama',
+    '¿Qué olvida más seguido {n}?|Las llaves|Contestar mensajes|Fechas|Dónde dejó el celular',
+    '¿Qué personaje sería {n} en un reino?|Quien gobierna|Quien hace magia|Quien explora|Quien hace reír',
+    '¿Qué sonido relaja más a {n}?|La lluvia|El mar|La música suave|El silencio',
+    '¿Qué compra {n} sin necesitarlo?|Ropa|Comida|Cosas bonitas para la casa|Tecnología',
+    '¿Cómo prefiere {n} que le digan te quiero?|Con palabras|Con detalles|Con tiempo juntos|Con abrazos',
+    '¿Qué haría {n} con un día sin internet?|Leer|Salir|Dormir|Ordenar todo',
+    '¿Qué clima elige {n} para una cita?|Sol radiante|Lluvia y café|Nieve|Noche despejada',
+    '¿Qué color elegiría {n} para su reino?|Azul|Rojo|Verde|Morado',
+  ],
+  dibujo: [
+    'corazón', 'castillo', 'pizza', 'gato', 'perro', 'luna', 'sol', 'avión', 'playa', 'paraguas', 'helado', 'guitarra', 'bicicleta', 'árbol', 'pez',
+    'corona', 'dragón', 'globo', 'reloj', 'lentes', 'flor', 'barco', 'montaña', 'estrella', 'taza', 'zapato', 'mariposa', 'fantasma', 'robot', 'pastel',
+    'puente', 'carta', 'sirena', 'camión', 'plátano', 'cama', 'llave', 'tortuga', 'cactus', 'volcán', 'araña', 'maleta', 'hamburguesa', 'cohete', 'caracol', 'pingüino',
+  ],
+  sorpresa: ['estrellas', 'beso', 'dragón de la distancia'],
 }
 const COMPOSICION = {
-  linea: { buho: ['buho'], oraculo: ['oraculo', 'oraculoLejos'], torre: ['torre'], jardin: ['jardin'] },
-  local: { buho: ['buhoJuntos'], oraculo: ['oraculo', 'oraculoJuntos'], torre: ['torre'], jardin: ['jardin'] },
+  linea: { buho: ['buho'], oraculo: ['oraculo', 'oraculoLejos'], torre: ['torre'], jardin: ['jardin'], conoces: ['conoces'], dibujo: ['dibujo'], sorpresa: ['sorpresa'] },
+  local: { buho: ['buhoJuntos'], oraculo: ['oraculo', 'oraculoJuntos'], torre: ['torre'], jardin: ['jardin'], conoces: ['conoces'], dibujo: ['dibujo'], sorpresa: ['sorpresa'] },
 }
 const modoDe = (s) => (s.modo === 'local' ? 'local' : 'linea')
 export const cartasDe = (mazo, modo) => COMPOSICION[modo][mazo].flatMap((l) => CARTAS[l].map((_, i) => `${l}:${i}`))
@@ -266,7 +311,7 @@ export function nuevaPartida(nombres = {}, cartas = [], { modo = 'linea', vistas
   return {
     fase: 'sala', modo, vistas: [...vistas], cuentas: [], jugadores: { princesa: jugador('princesa'), principe: jugador('principe') },
     turno: 'princesa', turnos: 0, planes: {}, pendiente: null, piedras: 0, puente: false, tirada: null, mejoro: false,
-    mazos: {}, cartas, promesas: [], diario: [], chat: [], final: null,
+    mazos: {}, regalos: [], cartas, promesas: [], diario: [], chat: [], final: null,
   }
 }
 
@@ -344,6 +389,13 @@ function robar(s, mazo, evitar) {
 
 export function caer(s, r) {
   const j = s.jugadores[r]
+  // Un regalo escondido se abre primero; después sigue la casilla, así nunca hay dos cartas a la vez.
+  const g = s.regalos?.find((x) => x.de !== r && x.casilla === j.pos)
+  if (g) {
+    s.regalos = s.regalos.filter((x) => x !== g)
+    anotar(s, `${j.nombre} encuentra un regalo escondido.`)
+    return abrir(s, 'regalo', r, { clase: g.clase, texto: g.texto })
+  }
   const c = TABLERO[j.pos]
   anotar(s, `${j.nombre} llega a ${c.nombre}.`)
   if (c.tipo === 'plan') {
@@ -356,6 +408,7 @@ export function caer(s, r) {
   if (c.tipo === 'buho' || c.tipo === 'oraculo') return abrir(s, 'carta', r, { mazo: c.tipo, carta: robar(s, c.tipo) })
   if (c.tipo === 'jardin') return abrir(s, 'jardin', r, { carta: robar(s, 'jardin') })
   if (c.tipo === 'torre') return abrir(s, 'torre', r, { carta: robar(s, 'torre') })
+  if (['conoces', 'dibujo', 'sorpresa'].includes(c.tipo)) return abrir(s, c.tipo, r, { carta: robar(s, c.tipo) })
   if (c.tipo === 'salida') return pasarTurno(s)
   abrir(s, c.tipo, r)
 }
@@ -368,6 +421,112 @@ function mejorar(s, r, i) {
   p.nivel += 1
   anotar(s, `${s.jugadores[r].nombre} levanta: ${NIVELES[p.nivel]} en ${TABLERO[i].nombre}.`)
   return true
+}
+
+// Juegos en los que participan los dos a la vez. Todo ocurre dentro de `pendiente`.
+export const PARA_DOS = ['conoces', 'dibujo', 'latidos', 'sorpresa']
+export const LATIDOS = 8
+export const GOLPES = 12
+export const ESTRELLAS = 12
+export const TINTA = 3600 // números guardados como máximo en un dibujo
+export const REGALOS = { flor: { nombre: 'Flor', costo: 30, premio: 50 }, nota: { nombre: 'Nota', costo: 20, premio: 20 } }
+export const MAX_REGALOS = 2
+export const pregunta = (s, P) => { const [q, ...opciones] = textoCarta(s, P.carta).split('|'); return { q: q.replaceAll('{n}', s.jugadores[P.actor].nombre), opciones } }
+const llano = (t) => limpiar(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]/g, '')
+export const sincronia = (a, b) => Math.round(100 * Math.min(a, b) / Math.max(a, b))
+
+const entero = (v, a, b) => Math.min(b, Math.max(a, Math.round(Number(v)) || 0))
+function revisarTrazos(trazos) {
+  if (!Array.isArray(trazos)) return null
+  let queda = TINTA
+  return trazos.slice(0, 150).map((t) => {
+    const p = (Array.isArray(t?.p) ? t.p : []).slice(0, Math.max(0, queda)).map((v) => entero(v, 0, 1000))
+    queda -= p.length
+    return { c: entero(t?.c, 0, 9), p }
+  }).filter((t) => t.p.length > 1)
+}
+
+// Cierra un juego: los dos reciben lo mismo y el resultado queda a la vista hasta que alguien siga.
+function cerrarJuego(s, texto, monto, piedra, motivo) {
+  for (const r of ROLES) mover(s, r, monto, motivo)
+  s.pendiente.fin = { texto, monto, piedra: Boolean(piedra && !s.puente) }
+  anotar(s, `${motivo}: ${texto}${monto ? ` +${monto} ✨ para cada reino.` : ''}`)
+  if (piedra) encenderPiedra(s)
+}
+
+// Devuelve 'pasa' si termina el turno, 'sigue' si el juego continúa y null si la acción no vale.
+function jugarEntreDos(s, r, a) {
+  const P = s.pendiente, soy = r === P.actor, yo = s.jugadores[r]
+  if (P.fin) return a.tipo === 'SEGUIR' && soy ? 'pasa' : null
+  if (a.tipo === 'NO') { if (!soy) return null; anotar(s, `${yo.nombre} deja este juego para otra vuelta.`); return 'pasa' }
+  if (a.tipo === 'CAMBIAR') {
+    if (!soy || P.cambiada || !['conoces', 'dibujo'].includes(P.tipo) || Object.keys(P.respuestas ?? {}).length) return null
+    abrir(s, P.tipo, r, { carta: robar(s, P.tipo, P.carta), cambiada: true })
+    return 'sigue'
+  }
+  const los2 = (campo, valor) => { if (P[campo]?.[r] != null) return false; P[campo] = { ...P[campo], [r]: valor }; return true }
+  const ambos = (campo) => ROLES.every((x) => P[campo]?.[x] != null)
+  switch (`${P.tipo}/${a.tipo}`) {
+    case 'conoces/RESPONDER': {
+      const { opciones } = pregunta(s, P)
+      if (!Number.isInteger(a.opcion) || !opciones[a.opcion] || !los2('respuestas', a.opcion)) return null
+      if (ambos('respuestas')) {
+        const ok = P.respuestas.princesa === P.respuestas.principe
+        cerrarJuego(s, ok ? '¡Coincidieron! Se conocen muy bien.' : 'Esta vez no coincidieron. Ahora ya lo saben.', ok ? 50 : 0, ok, 'Espejo de los Dos')
+      }
+      return 'sigue'
+    }
+    case 'dibujo/TRAZOS': {
+      const t = revisarTrazos(a.trazos)
+      if (!soy || !t) return null
+      P.trazos = t; P.rev = entero(a.rev, 0, 1e9)
+      return 'sigue'
+    }
+    case 'dibujo/ADIVINAR': {
+      const palabra = llano(textoCarta(s, P.carta)), intento = llano(a.texto)
+      if (soy || !intento) return null
+      P.intentos = [...(P.intentos ?? []), limpiar(a.texto, 40)].slice(-4)
+      if (` ${intento} `.includes(` ${palabra} `)) cerrarJuego(s, `¡Era ${textoCarta(s, P.carta)}!`, 50, true, 'Pincel Encantado')
+      return 'sigue'
+    }
+    case 'dibujo/LISTO': {
+      if (!soy) return null
+      const t = revisarTrazos(a.trazos); if (t) P.trazos = t
+      cerrarJuego(s, `¡Era ${textoCarta(s, P.carta)}!`, 50, true, 'Pincel Encantado')
+      return 'sigue'
+    }
+    case 'latidos/RITMO':
+      if (!(a.ms > 0) || !los2('ritmos', entero(a.ms, 150, 3000))) return null
+      if (ambos('ritmos')) {
+        const k = sincronia(P.ritmos.princesa, P.ritmos.principe)
+        P.sincronia = k
+        cerrarJuego(s, `Latieron con ${k} % de sincronía.`, k >= 60 ? Math.round(k / 10) * 10 : 20, k >= 80, 'Dos Latidos')
+      }
+      return 'sigue'
+  }
+  if (P.tipo !== 'sorpresa') return null
+  const clase = ['estrellas', 'beso', 'dragon'][+P.carta.split(':')[1]] ?? 'beso'
+  switch (`${clase}/${a.tipo}`) {
+    case 'estrellas/ATRAPAR': {
+      if (!soy) return null
+      const k = entero(a.cuantas, 1, ESTRELLAS)
+      cerrarJuego(s, k === 1 ? 'Una estrella para cada reino.' : `${k} estrellas para cada reino.`, k * 5, false, 'Lluvia de estrellas')
+      return 'sigue'
+    }
+    case 'beso/SI':
+      if (!soy) return null
+      cerrarJuego(s, 'El beso volvió a su lugar y el ladrón huyó.', 40, true, 'Ladrón de besos')
+      return 'sigue'
+    case 'beso/PAGAR':
+      if (!soy) return null
+      mover(s, r, -Math.min(30, yo.polvo), 'Rescate de un beso')
+      return 'pasa'
+    case 'dragon/GOLPES':
+      if (!los2('golpes', GOLPES)) return null
+      if (ambos('golpes')) cerrarJuego(s, '¡Lo vencieron entre los dos!', 60, true, 'Dragón de la distancia')
+      return 'sigue'
+  }
+  return null
 }
 
 // Recibe un estado y una acción { tipo, por, ... } y devuelve el estado nuevo.
@@ -456,6 +615,21 @@ export function jugar(prev, a) {
     return s
   }
 
+  if (a.tipo === 'REGALO') {
+    const g = Object.hasOwn(REGALOS, a.clase) && REGALOS[a.clase], texto = limpiar(a.texto), mios = (s.regalos ?? []).filter((x) => x.de === r)
+    if (!g || !TABLERO[a.casilla] || (a.clase === 'nota' && !texto) || yo.polvo < g.costo || mios.length >= MAX_REGALOS || mios.some((x) => x.casilla === a.casilla)) return prev
+    mover(s, r, -g.costo, 'Regalo secreto')
+    s.regalos = [...(s.regalos ?? []), { id: uid(), de: r, casilla: a.casilla, clase: a.clase, texto: a.clase === 'nota' ? texto : '' }]
+    return s
+  }
+
+  if (P && P.id === a.pid && PARA_DOS.includes(P.tipo)) {
+    const que = jugarEntreDos(s, r, a)
+    if (!que) return prev
+    if (que === 'pasa') pasarTurno(s)
+    return s
+  }
+
   // Desde aquí solo responde quien tiene la carta abierta.
   if (!P || P.id !== a.pid || P.actor !== r) return prev
   const c = P.casilla != null ? TABLERO[P.casilla] : null
@@ -535,6 +709,12 @@ export function jugar(prev, a) {
       anotar(s, `Un nuevo destino en el mapa: ${texto}. +${PREMIO_PORTAL} ✨ para ${yo.nombre}.`)
       break
     }
+    case 'regalo/SI':
+      mover(s, r, REGALOS[P.clase].premio, P.clase === 'flor' ? 'Flor de tu pareja' : 'Nota de tu pareja')
+      if (P.texto) prometer(s, 'nota', otro(r), r, P.texto)
+      s.pendiente = null
+      caer(s, r)
+      return s
     case 'portal/NO':
       break
     default:
@@ -544,7 +724,7 @@ export function jugar(prev, a) {
   return s
 }
 
-const CLASES = { favor: 'Favores Reales', deseo: 'Deseos regalados', lugar: 'Lugares por conocer', decreto: 'Decreto Real' }
+const CLASES = { nota: 'Notas secretas', favor: 'Favores Reales', deseo: 'Deseos regalados', lugar: 'Lugares por conocer', decreto: 'Decreto Real' }
 
 export function resumen(s) {
   const n = (r) => s.jugadores[r].nombre || TITULO[r]
@@ -555,7 +735,7 @@ export function resumen(s) {
   }
   for (const clase of Object.keys(CLASES)) {
     const lista = s.promesas.filter((p) => p.clase === clase)
-    if (lista.length) L.push(`${{ favor: '🤝', deseo: '🌠', lugar: '🗺️', decreto: '📜' }[clase]} *${CLASES[clase]}*`, ...lista.map((p) => `${p.cumplida ? '✅' : '•'} ${p.texto}${p.da === 'ambos' ? '' : ` (de ${n(p.da)} para ${n(p.recibe)})`}`), '')
+    if (lista.length) L.push(`${{ nota: '💝', favor: '🤝', deseo: '🌠', lugar: '🗺️', decreto: '📜' }[clase]} *${CLASES[clase]}*`, ...lista.map((p) => `${p.cumplida ? '✅' : '•'} ${p.texto}${p.da === 'ambos' ? '' : ` (de ${n(p.da)} para ${n(p.recibe)})`}`), '')
   }
   if (L.length === 3) L.push('Todavía no hay promesas. ¡La aventura apenas empieza!', '')
   L.push(s.puente ? '🌉 ¡Completamos el Puente del Reencuentro!' : `🌉 Piedras de luz: ${s.piedras} de ${PIEDRAS}`)
@@ -653,6 +833,12 @@ function useJuego() {
   const ref = useRef(null)
   const canal = useRef(null)
   const ocupado = useRef(false)
+  // Avisos breves entre los dos dispositivos (trazos, latidos, golpes). No se guardan.
+  const oyentes = useRef(new Set())
+  const vivo = useMemo(() => ({
+    emitir: (d) => { const ch = canal.current; if (ch?.state === 'joined') ch.send({ type: 'broadcast', event: 'vivo', payload: d }) },
+    oir: (fn) => { oyentes.current.add(fn); return () => { oyentes.current.delete(fn) } },
+  }), [])
 
   const poner = useCallback((d, forzar) => {
     if (!forzar && ref.current && d.version <= ref.current.version) return
@@ -691,6 +877,7 @@ function useJuego() {
     const ch = bd.channel(`sala-${sala.codigo}`, { config: { presence: { key: sala.rol } } })
     canal.current = ch
     ch.on('broadcast', { event: 'cambio' }, traer)
+      .on('broadcast', { event: 'vivo' }, ({ payload }) => { if (payload) for (const f of [...oyentes.current]) f(payload) })
       .on('presence', { event: 'sync' }, () => vivo && setPareja(Boolean(ch.presenceState()[otro(sala.rol)])))
       .subscribe((st) => { suscrito = st === 'SUBSCRIBED'; if (suscrito) { ch.track({ aqui: true }); traer() } })
     const alVolver = () => document.visibilityState === 'visible' && traer()
@@ -731,7 +918,7 @@ function useJuego() {
     } catch (e) { setError(e.message); return false } finally { ocupado.current = false; setEnviando(false) }
   }, [sala, poner])
 
-  return { sala, estado: datos?.estado, error, setError, enviando, parejaEnLinea, conectado, enviar, abrirLocal, abrirLinea, salir }
+  return { sala, estado: datos?.estado, error, setError, enviando, parejaEnLinea, conectado, enviar, vivo, abrirLocal, abrirLinea, salir }
 }
 
 /* ───────────────────────── 5) PIEZAS VISUALES ───────────────────────── */
@@ -918,7 +1105,8 @@ const Billete = ({ m, nombre }) => (
 )
 
 // Bienes de cada reino: fortuna, escrituras y cada movimiento de puntos.
-function Bienes({ estado, rol, alCerrar }) {
+function Bienes({ estado, rol, propio, alCerrar }) {
+  const escondidos = propio ? (estado.regalos ?? []).filter((g) => g.de === rol).length : 0
   const j = estado.jugadores[rol]
   const mias = Object.keys(estado.planes).filter((i) => estado.planes[i].de === rol)
   const cuentas = (estado.cuentas ?? []).filter((m) => m.r === rol).reverse()
@@ -930,6 +1118,7 @@ function Bienes({ estado, rol, alCerrar }) {
         <div className="mt-1.5 flex justify-between gap-3 border-t border-[#a88422] pt-1.5 text-xl font-bold"><dt>Fortuna total</dt><dd className="tabular-nums">{riqueza(estado, rol).toLocaleString('es')} ✨</dd></div>
       </dl>
       <p className="mt-2 leading-snug">Gana quien llegue a {META.toLocaleString('es')} ✨ de fortuna o tenga más al terminar la ronda {RONDAS}. Comprar no te quita fortuna: el polvo se convierte en dominio.</p>
+      {escondidos > 0 && <p className="mt-2 flex items-center gap-2"><Gift size={20} className="shrink-0 text-vino" aria-hidden="true" />{escondidos === 1 ? 'Tienes 1 regalo escondido.' : `Tienes ${escondidos} regalos escondidos.`}</p>}
       <h3 className="mt-5 font-cuento text-xl">Escrituras</h3>
       {mias.length ? <div className="mt-2 grid grid-cols-2 gap-2.5">{mias.map((i) => <Escritura key={i} mini estado={estado} i={+i} />)}</div> : <p>Todavía no tiene dominios.</p>}
       <h3 className="mt-5 font-cuento text-xl">Movimientos</h3>
@@ -1042,6 +1231,21 @@ const MUNDOS = {
   'Abrazo del Alba': { cielo: ['#7088c8', '#f5a58a', '#fff0b8'], suelo: '#a3ad68', luz: '#ffe9c0', hacer(u) {
     u.halo('#ffd27a', 13, 0, 2.6, -7); u.disco(1.9, '#fff2c2', 0, 2.4, -6.8); u.flores(48); u.simbolos(['♥'], 12, '#ff8f7a')
   }, juntos: 0.62 },
+  conoces: { cielo: ['#141a4a', '#5a4a9a', '#e0a0c8'], suelo: '#6a6090', luz: '#e6dcff', hacer(u) {
+    for (const [x, c] of [[-1.75, '#ffd3dc'], [1.75, '#cfe0ff']]) { const m = u.disco(1.35, c, x, 2.4, -1.65); m.scale.y = 1.25; const t = u.toro(1.4, 0.13, '#e0b84a', x, 2.4, -1.6); t.scale.y = 1.25; u.cil(0.5, 0.75, 0.5, '#8b6a3a', x, 0.35, -1.6) }
+    u.simbolos(['?', '♥'], 10, '#ffe08a')
+  } },
+  dibujo: { cielo: ['#3a6ea8', '#a9c8e8', '#ffe3c4'], suelo: '#8fae74', luz: '#ffffff', hacer(u) {
+    u.caja(3.9, 2.95, 0.14, '#8a5a34', 0, 2.55, -1.6); u.caja(3.6, 2.65, 0.1, '#fffdf5', 0, 2.55, -1.5); for (const x of [-1.5, 1.5]) u.caja(0.16, 1.3, 0.16, '#8a5a34', x, 0.6, -1.7)
+    ;['#c22f3d', '#e08a2e', '#2f8f4e', '#2f5fb0'].forEach((c, k) => u.esf(0.3, c, -1.05 + k * 0.7, 2.1 + Math.sin(k * 1.4) * 0.5 + 0.4, -1.4)); u.flores(20); u.simbolos(['✦', '♥'], 8, '#fff1cf')
+  } },
+  latidos: { cielo: ['#2a0f34', '#8a2f55', '#ff9f8a'], suelo: '#8a4a5a', luz: '#ffc4c4', hacer(u) {
+    u.halo('#ff6a7a', 9, 0, 2.7, -2.4); u.flores(18); u.simbolos(['♥'], 16, '#ff8f9a')
+  }, juntos: 0.9 },
+  sorpresa: { cielo: ['#1a1450', '#7a3a90', '#ffb37a'], suelo: '#5f6aa0', luz: '#ffe9b0', hacer(u) {
+    u.caja(2.3, 1.7, 2, '#8c2f45', 0, 0.9, -1.2); u.caja(2.5, 0.35, 2.2, '#a83a55', 0, 1.9, -1.2); u.caja(0.36, 2.12, 2.24, '#e0b84a', 0, 1.04, -1.2)
+    for (const x of [-0.42, 0.42]) { const l = u.toro(0.36, 0.1, '#e0b84a', x, 2.4, -1.2); l.rotation.z = x } u.simbolos(['★', '?', '♥', '✦'], 14, '#ffe08a')
+  } },
   hechizo: { cielo: ['#12082e', '#4b2380', '#a45fb4'], suelo: '#53407a', luz: '#d9a4ff', hacer(u) {
     u.halo('#b56bff', 7, 0, 2.3, -1.8); for (const y of [0.25, 4.05]) u.cil(1.35, 1.35, 0.26, '#d4af37', 0, y, -1)
     for (let k = 0; k < 3; k++) u.cil(0.07, 0.07, 3.7, '#d4af37', Math.cos(k * 2.1 + 0.5) * 1.15, 2.15, -1 + Math.sin(k * 2.1 + 0.5) * 1.15)
@@ -1306,7 +1510,7 @@ async function crearMotor(lienzo, { iconos, alTocar, alFallar }) {
     anims.push((t, dt) => { for (let k = 0; k < n; k++) { pp[k * 3 + 1] = (pp[k * 3 + 1] + dt * (0.15 + (k % 5) * 0.05)) % 6; pp[k * 3] += Math.sin(t + k) * dt * 0.15 } pg.attributes.position.needsUpdate = true })
     const gente = Object.fromEntries(ROLES.map((r) => { const s = imagen(r, 2.5), so = new T.Mesh(new T.PlaneGeometry(1.9, 1.2), new T.MeshBasicMaterial({ map: sombra, transparent: true, depthWrite: false })); so.rotation.x = -Math.PI / 2; g.add(s, so); return [r, { s, so }] }))
     return { sc, anims, vestir(rol) {
-      const ambos = TABLERO[i].tipo === 'plan'
+      const ambos = [...PARA_DOS, 'plan'].includes(TABLERO[i].tipo)
       for (const r of ROLES) { const { s, so } = gente[r], lado = r === 'princesa' ? -1 : 1, d = M.juntos ?? 2.25; s.visible = so.visible = ambos || r === rol; s.position.set(lado * d, 0.03, 1.5); so.position.set(lado * d, 0.04, 1.5) }
     } }
   }
@@ -1443,6 +1647,7 @@ function Mundo3D({ alTocar, alListo, alFallar, motorRef, ...props }) {
 /* ───────────────────────── 7) PANTALLAS ───────────────────────── */
 
 const ACCION = {
+  conoces: 'juega Espejo de los Dos', dibujo: 'juega Pincel Encantado', latidos: 'juega Dos Latidos', sorpresa: 'encontró una sorpresa', regalo: 'encontró un regalo escondido',
   comprar: 'decide si toma este dominio', mejorar: 'decide si construye', renta: 'elige cómo pagar', 'favor-pedir': 'piensa un Favor Real', 'favor-aceptar': 'decide si concede el favor',
   carta: 'tiene una carta abierta', torre: 'busca salir de la niebla', hechizo: 'enfrenta el hechizo', portal: 'mira a través del portal', jardin: 'descansa en el jardín',
 }
@@ -1452,7 +1657,8 @@ function Evento({ lado, estado, puedo, ocupado, enviar, alCerrar }) {
   const yo = estado.jugadores[p.actor]
   const pareja = estado.jugadores[otro(p.actor)]
   const c = TABLERO[p.casilla ?? (p.tipo.startsWith('favor') ? 0 : yo.pos)]
-  const I = c.icono
+  const I = p.tipo === 'regalo' ? Gift : c.icono
+  const nombreCarta = p.tipo === 'regalo' ? 'Un regalo secreto' : p.tipo.startsWith('favor') ? 'Favor Real' : c.nombre
   const hacer = (tipo, extra) => enviar({ tipo, por: p.actor, pid: p.id, ...extra })
   const B = (texto, tipo, estilo = 'oro', off = false) => <Boton key={texto} estilo={estilo} disabled={off || ocupado} onClick={() => hacer(tipo)} className="w-full">{texto}</Boton>
   const nivel = estado.planes[p.casilla]?.nivel ?? 0
@@ -1489,22 +1695,290 @@ function Evento({ lado, estado, puedo, ocupado, enviar, alCerrar }) {
   } else if (p.tipo === 'portal') {
     cuerpo = <p>El portal muestra un lugar lejano. ¿A dónde irían juntos? Al anotarlo recibes {PREMIO_PORTAL} ✨.</p>
     acciones = [<Escribir key="l" etiqueta="Nuestro destino" ejemplo="Una ciudad, una playa, un café…" boton="Guardar en el mapa" ocupado={ocupado} alEnviar={(texto) => hacer('TEXTO', { texto })} />, B('Seguir camino', 'NO', 'claro')]
+  } else if (p.tipo === 'regalo') {
+    cuerpo = <div className="text-center"><p>{pareja.nombre} escondió esto para {yo.nombre}:</p>{p.clase === 'flor' ? <Flower2 className="mx-auto mt-3 size-20 text-[#c22f3d]" strokeWidth={1.4} role="img" aria-label="Una flor" /> : <p className="mt-3 rounded-xl bg-white/70 p-4 font-cuento text-2xl italic leading-snug wrap-anywhere">{p.texto}</p>}</div>
+    acciones = [B(`${p.clase === 'flor' ? 'Guardar la flor' : 'Guardar la nota'}. +${REGALOS[p.clase].premio} ✨`, 'SI')]
   } else {
     cuerpo = <><p>Aquí nadie paga ni pierde nada. Tómense un momento:</p><p className="mt-2 font-cuento text-2xl italic leading-snug">{textoCarta(estado, p.carta ?? 'jardin:0')}</p></>
     acciones = [B('Seguir la aventura', 'SI')]
   }
 
   return (
-    <Ventana carta lado={lado} titulo={p.tipo.startsWith('favor') ? 'Favor Real' : c.nombre} alCerrar={alCerrar} cerrar="Ver el tablero">
+    <Ventana carta lado={lado} titulo={nombreCarta} alCerrar={alCerrar} cerrar="Ver el tablero">
       {conEscritura ? <p className="mb-2 pr-10 text-base">Turno de {yo.nombre}</p> : <div className="mb-3 flex items-center gap-3 pr-10">
         {!lado && p.tipo === 'carta' ? <img src={`/figuras/${p.mazo}.webp`} alt="" className="h-20 shrink-0" /> : <span className="grid size-14 shrink-0 place-items-center rounded-full bg-vino text-[#f3d77f] shadow-md ring-2 ring-oro ring-offset-2 ring-offset-pergamino"><I size={27} strokeWidth={1.7} aria-hidden="true" /></span>}
-        <div><Titulo>{p.tipo.startsWith('favor') ? 'Favor Real' : c.nombre}</Titulo><p className="text-base">Turno de {yo.nombre}</p></div>
+        <div><Titulo>{nombreCarta}</Titulo><p className="text-base">Turno de {yo.nombre}</p></div>
       </div>}
       <div className="text-lg leading-snug">{cuerpo}</div>
       {puedo ? <div className={conEscritura ? 'acciones' : 'mt-5 space-y-2.5'}>{acciones}</div>
         : <p className="mt-5 rounded-lg bg-[#d4af3730] p-3 text-center" role="status">{yo.nombre} {ACCION[p.tipo]}…</p>}
     </Ventana>
   )
+}
+
+/* ── Juegos para dos ── */
+const pausa = (ms) => new Promise((ok) => setTimeout(ok, ms))
+const COLORES = ['#33241b', '#c22f3d', '#e08a2e', '#2f8f4e', '#2f5fb0']
+const NOMBRE_COLOR = ['Café', 'Rojo', 'Naranja', 'Verde', 'Azul']
+const Lienzo = ({ trazos, children, ...p }) => (
+  <svg viewBox="0 0 1000 750" className="lienzo" {...p}>{trazos.map((t, i) => <polyline key={i} points={t.p.join(' ')} fill="none" stroke={COLORES[t.c] ?? COLORES[0]} strokeWidth="13" strokeLinecap="round" strokeLinejoin="round" />)}{children}</svg>
+)
+const Espera2 = ({ children }) => <p role="status" className="mt-3 rounded-lg bg-[#d4af3730] p-2.5 text-center text-lg leading-snug">{children}</p>
+
+function Conoces({ estado, P, rol, enLinea, hacer, n }) {
+  const { q, opciones } = pregunta(estado, P)
+  const dadas = P.respuestas ?? {}
+  const [pasada, setPasada] = useState(false)
+  const [mia, setMia] = useState(null)
+  const quien = enLinea ? rol : dadas[P.actor] == null ? P.actor : otro(P.actor)
+  const pareja = otro(quien)
+  if (P.fin) return <><p className="font-cuento text-2xl leading-snug text-balance">{q}</p>
+    <dl className="mt-3 grid grid-cols-2 gap-2.5">{[P.actor, otro(P.actor)].map((r) => <div key={r} className="rounded-xl bg-[#d4af3730] p-3 text-center"><dt className="truncate">{r === P.actor ? `${n(r)} eligió` : `${n(r)} pensó`}</dt><dd className="font-cuento text-xl leading-tight">{opciones[dadas[r]]}</dd></div>)}</dl></>
+  if (!enLinea && quien !== P.actor && !pasada) return <><p className="text-lg">Listo. Ahora le toca a {n(quien)} adivinar lo que eligió {n(P.actor)}.</p><Boton className="mt-4 w-full" onClick={() => setPasada(true)}>Soy {n(quien)}, ya tengo la pantalla</Boton></>
+  const elegida = enLinea ? dadas[rol] ?? mia : null
+  return <>
+    <p className="text-lg">{quien === P.actor ? <>Responde con tu verdad, <b>{n(quien)}</b>. {n(pareja)} intentará adivinarla.</> : <><b>{n(quien)}</b>, ¿qué crees que eligió {n(P.actor)}?</>}{!enLinea && quien === P.actor && ` Que ${n(pareja)} no mire.`}</p>
+    <p className="mt-2 font-cuento text-2xl leading-snug text-balance">{q}</p>
+    <div className="mt-3 grid grid-cols-2 gap-2">{opciones.map((o, k) => <button key={o} type="button" aria-pressed={elegida === k} disabled={elegida != null}
+      onClick={async () => { if (enLinea) setMia(k); if (!await hacer('RESPONDER', { opcion: k }, quien)) setMia(null) }}
+      className={`min-h-14 rounded-xl border-2 px-2.5 py-2 text-lg leading-tight ${elegida === k ? 'border-vino bg-vino font-bold text-pergamino' : 'border-[#a88422]/60 bg-white/70 enabled:hover:bg-[#d4af3740] disabled:opacity-60'}`}>{o}</button>)}</div>
+    {enLinea && (elegida != null ? <Espera2>Esperando la respuesta de {n(pareja)}…</Espera2> : dadas[pareja] != null && <Espera2>{n(pareja)} ya respondió en secreto.</Espera2>)}
+  </>
+}
+
+function Dibujo({ estado, P, rol, enLinea, hacer, vivo, n, pie }) {
+  const soy = rol === P.actor, palabra = textoCarta(estado, P.carta)
+  const [trazos, setTrazos] = useState(P.trazos ?? [])
+  const [color, setColor] = useState(0)
+  const [ver, setVer] = useState(enLinea)
+  const [intento, setIntento] = useState('')
+  const m = useRef({ trazos: P.trazos ?? [], rev: P.rev ?? 0, enviado: null, activo: null, reloj: 0, guarda: 0, montado: true }).current
+  const mostrar = () => setTrazos([...m.trazos])
+
+  // Quien dibuja: transmite los puntos nuevos en vivo y guarda el dibujo completo al levantar el dedo.
+  const transmitir = () => {
+    m.reloj = 0
+    const i = m.trazos.length - 1, t = m.trazos[i]
+    if (!t || !m.enviado) return
+    const desde = m.enviado.i === i ? m.enviado.hasta : 0
+    if (t.p.length > desde) vivo.emitir({ k: 'trazo', pid: P.id, rev: m.rev, i, c: t.c, desde, p: t.p.slice(desde) })
+    m.enviado = { i, hasta: t.p.length }
+  }
+  const guardarDibujo = (en = 500) => {
+    clearTimeout(m.guarda)
+    m.guarda = setTimeout(async () => {
+      const rev = m.rev
+      const ok = await hacer('TRAZOS', () => ({ trazos: m.trazos, rev: m.rev }))
+      if (m.montado && (!ok || rev !== m.rev) && m.activo == null) guardarDibujo(700)
+    }, en)
+  }
+  useEffect(() => { m.montado = true; return () => { m.montado = false; clearTimeout(m.guarda); clearTimeout(m.reloj) } }, [])
+  const lugar = (e) => { const b = e.currentTarget.getBoundingClientRect(); return [Math.round(limitar((e.clientX - b.left) / b.width) * 1000), Math.round(limitar((e.clientY - b.top) / b.height) * 750)] }
+  const tinta = trazos.reduce((s, t) => s + t.p.length, 0), lleno = tinta >= TINTA - 4 || trazos.length >= 150
+  const mover = {
+    onPointerDown: (e) => {
+      if (m.activo != null || lleno) return
+      e.preventDefault(); e.currentTarget.setPointerCapture?.(e.pointerId); m.activo = e.pointerId; clearTimeout(m.guarda)
+      const [x, y] = lugar(e); m.trazos = [...m.trazos, { c: color, p: [x, y, x + 1, y] }]; m.rev += 1; m.enviado = { i: -1, hasta: 0 }; m.reloj ||= setTimeout(transmitir, 90); mostrar()
+    },
+    onPointerMove: (e) => {
+      if (m.activo !== e.pointerId || lleno) return
+      const [x, y] = lugar(e), t = m.trazos.at(-1)
+      if (Math.hypot(x - t.p.at(-2), y - t.p.at(-1)) < 9) return
+      m.trazos = [...m.trazos.slice(0, -1), { ...t, p: [...t.p, x, y] }]; m.rev += 1; m.reloj ||= setTimeout(transmitir, 90); mostrar()
+    },
+    onPointerUp: (e) => { if (m.activo !== e.pointerId) return; m.activo = null; clearTimeout(m.reloj); transmitir(); guardarDibujo() },
+    onPointerCancel: (e) => { if (m.activo !== e.pointerId) return; m.activo = null; clearTimeout(m.reloj); transmitir(); guardarDibujo() },
+  }
+  const recortar = (largo) => { m.trazos = m.trazos.slice(0, largo); m.rev += 1; m.enviado = null; vivo.emitir({ k: 'corte', pid: P.id, rev: m.rev, largo }); mostrar(); guardarDibujo() }
+
+  // Quien adivina: recibe los trazos en vivo; lo guardado corrige cualquier tramo perdido.
+  useEffect(() => {
+    if (soy && enLinea && !P.fin) return
+    if ((P.rev ?? 0) >= m.rev && P.trazos) { m.trazos = P.trazos; m.rev = P.rev ?? 0; mostrar() }
+  }, [P.rev, P.trazos?.length, P.fin])
+  useEffect(() => {
+    if (soy || !enLinea) return
+    return vivo.oir((d) => {
+      if (d.pid !== P.id || !(d.rev > m.rev)) return
+      if (d.k === 'corte') m.trazos = m.trazos.slice(0, d.largo)
+      else if (d.k === 'trazo' && Array.isArray(d.p)) { const c = [...m.trazos]; if (d.i > c.length) return; c[d.i] = { c: d.c, p: [...(c[d.i]?.p.slice(0, d.desde) ?? []), ...d.p] }; m.trazos = c }
+      else return
+      m.rev = d.rev; mostrar()
+    })
+  }, [soy, enLinea, P.id])
+
+  const intentos = P.intentos ?? []
+  if (P.fin) return <div className="mx-auto max-w-80 bajo:max-w-56"><Lienzo trazos={trazos} role="img" aria-label={`Dibujo de ${palabra}`} /></div>
+  return (
+    <div className="grid gap-3 bajo:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] bajo:items-start">
+      <Lienzo trazos={trazos} role="img" aria-label={soy ? 'Hoja para dibujar con el dedo' : `Dibujo de ${n(P.actor)}`} {...(soy ? { ...mover, style: { cursor: 'crosshair', touchAction: 'none' } } : {})}>
+        {!trazos.length && <text x="500" y="390" textAnchor="middle" fontSize="46" fill="#6a5647" className="pointer-events-none font-cuento italic">{soy ? 'Dibuja aquí con el dedo' : `${n(P.actor)} está por dibujar…`}</text>}
+      </Lienzo>
+      <div className="min-w-0 space-y-2.5">
+        {soy ? <>
+          <div className="flex items-center justify-between gap-1" role="group" aria-label="Pinceles">
+            {COLORES.map((c, k) => <button key={c} type="button" aria-label={NOMBRE_COLOR[k]} aria-pressed={color === k} onClick={() => setColor(k)} className={`size-9 shrink-0 rounded-full border-2 border-white shadow ${color === k ? 'ring-3 ring-oro' : ''}`} style={{ background: c }} />)}
+            <Icono icono={Undo2} etiqueta="Deshacer" disabled={!trazos.length} onClick={() => recortar(m.trazos.length - 1)} className="hover:bg-black/10! disabled:opacity-40" />
+            <Icono icono={Trash2} etiqueta="Borrar todo" disabled={!trazos.length} onClick={() => recortar(0)} className="hover:bg-black/10! disabled:opacity-40" />
+          </div>
+          {lleno && <p className="text-center">Se acabó la tinta. Borra algo para seguir.</p>}
+          <button type="button" onClick={() => setVer((v) => !v)} className="min-h-11 w-full rounded-lg bg-[#d4af3738] px-3 py-1.5 text-center text-lg leading-tight">{ver ? <>Dibuja: <b className="font-cuento text-2xl">{palabra}</b>{!enLinea && ' (toca para tapar)'}</> : `Ver la palabra. Que ${n(otro(rol))} no mire.`}</button>
+          {enLinea && intentos.length > 0 && <p role="status" className="text-center leading-tight">{n(otro(rol))} dice: <b>{intentos.at(-1)}</b></p>}
+          <Boton className="w-full" disabled={!trazos.length} onClick={() => { clearTimeout(m.guarda); hacer('LISTO', () => ({ trazos: m.trazos })) }}>¡{n(otro(rol))} adivinó!</Boton>
+        </> : <>
+          <form className="flex gap-2" onSubmit={async (e) => { e.preventDefault(); const t = intento; if (t.trim()) { setIntento(''); if (!await hacer('ADIVINAR', { texto: t })) setIntento(t) } }}>
+            <input aria-label="¿Qué es?" placeholder="¿Qué es?" className={CAMPO} maxLength={40} autoComplete="off" value={intento} onChange={(e) => setIntento(e.target.value)} />
+            <Boton type="submit" disabled={!intento.trim()}>Decir</Boton>
+          </form>
+          {intentos.length > 0 && <p role="status" className="text-center leading-tight">Intentos: {intentos.join(', ')}</p>}
+        </>}
+        {pie}
+      </div>
+    </div>
+  )
+}
+
+// Botón que cuenta toques, con pulso en vivo. Sirve con dedo, mouse y teclado.
+function Toque({ alTocar, className = '', pulso, etiqueta, children, disabled }) {
+  return <button type="button" aria-label={etiqueta} disabled={disabled} className={`toque ${className}`} onPointerDown={(e) => { e.preventDefault(); alTocar() }} onKeyDown={(e) => { if (!e.repeat && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); alTocar() } }}><span key={pulso} className="pum">{children}</span></button>
+}
+const Puntos = ({ van, de }) => <span className="mt-1.5 flex justify-center gap-1" aria-hidden="true">{Array.from({ length: de }, (_, k) => <i key={k} className={`size-2 rounded-full ${k < van ? 'bg-vino' : 'bg-black/20'}`} />)}</span>
+
+// Los dos tocan: en línea cada quien ve el pulso del otro; en una pantalla hay un botón para cada persona.
+function useToques({ P, rol, enLinea, vivo, tope, alCompletar, ritmo }) {
+  const [van, setVan] = useState({ princesa: 0, principe: 0 })
+  const m = useRef({ princesa: [], principe: [], hecho: {} }).current
+  const poner = (r, k) => setVan((v) => ({ ...v, [r]: k }))
+  useEffect(() => enLinea ? vivo.oir((d) => { if (d.pid === P.id && d.k === 'toque') poner(otro(rol), limitar(+d.van || 0, 0, tope)) }) : undefined, [enLinea, P.id, rol])
+  const tocar = async (r) => {
+    if (m.hecho[r]) return
+    const t = performance.now(), l = m[r]
+    if (l.length && t - l.at(-1) < (ritmo ? 150 : 60)) return
+    if (ritmo && l.length && t - l.at(-1) > 2600) l.length = 0
+    l.push(t)
+    const k = ritmo ? l.length - 1 : l.length
+    poner(r, k); sonar('paso'); navigator.vibrate?.(18)
+    if (enLinea) vivo.emitir({ k: 'toque', pid: P.id, van: k })
+    if (k < tope) return
+    m.hecho[r] = true
+    const pasos = l.slice(1).map((x, i) => x - l[i]).sort((a, b) => a - b)
+    if (!await alCompletar(r, pasos[Math.floor(pasos.length / 2)])) { m.hecho[r] = false; l.length = 0; poner(r, 0) }
+  }
+  return [van, tocar]
+}
+
+function Latidos({ P, rol, enLinea, hacer, vivo, n }) {
+  const [van, tocar] = useToques({ P, rol, enLinea, vivo, tope: LATIDOS, ritmo: true, alCompletar: (r, ms) => hacer('RITMO', { ms }, r) })
+  const listo = (r) => P.ritmos?.[r] != null
+  if (P.fin) return <div className="text-center"><p className="font-cuento text-6xl text-vino tabular-nums">{P.sincronia} %</p><div className="mx-auto mt-2 h-3 max-w-72 overflow-hidden rounded-full bg-black/15"><div className="h-full rounded-full bg-vino" style={{ width: `${P.sincronia}%` }} /></div></div>
+  return <>
+    <p className="text-lg leading-snug">Toquen su corazón al mismo ritmo, como si fuera uno solo. {enLinea ? 'Cuenten juntos en la llamada.' : 'Cada quien toca el suyo.'}</p>
+    <div className="mt-3 grid grid-cols-2 gap-3">{(enLinea ? [rol, otro(rol)] : ROLES).map((r) => {
+      const mio = !enLinea || r === rol, k = listo(r) ? LATIDOS : van[r]
+      return <div key={r} className="min-w-0 text-center">
+        <Toque etiqueta={`Corazón de ${n(r)}`} disabled={!mio || listo(r)} pulso={k} alTocar={() => tocar(r)} className={mio ? '' : 'ajeno'}><Heart className="size-20 bajo:size-16" fill="currentColor" style={{ color: r === 'princesa' ? '#c22f3d' : '#2f5fb0' }} /></Toque>
+        <Puntos van={k} de={LATIDOS} /><p className="mt-1 truncate leading-tight">{listo(r) ? `${n(r)}: listo` : enLinea && r === rol ? 'Toca aquí' : n(r)}</p></div>
+    })}</div>
+    {enLinea && listo(rol) && <Espera2>Esperando los latidos de {n(otro(rol))}…</Espera2>}
+  </>
+}
+
+function Dragon({ P, rol, enLinea, hacer, vivo, n }) {
+  const [van, tocar] = useToques({ P, rol, enLinea, vivo, tope: GOLPES, alCompletar: (r) => hacer('GOLPES', {}, r) })
+  const k = (r) => P.golpes?.[r] ?? van[r], vida = GOLPES * 2 - k('princesa') - k('principe')
+  if (P.fin) return <p className="text-center text-7xl" aria-hidden="true">🐲💫</p>
+  return <>
+    <p className="text-lg leading-snug">Este dragón cuida la distancia y nadie puede vencerlo a solas. ¡Lancen hechizos los dos!</p>
+    <div className="mt-2 text-center"><span className="text-7xl leading-none bajo:text-5xl" aria-hidden="true">🐲</span>
+      <div className="mx-auto mt-2 h-3.5 max-w-72 overflow-hidden rounded-full bg-black/15" role="progressbar" aria-label="Vida del dragón" aria-valuenow={vida} aria-valuemin={0} aria-valuemax={GOLPES * 2}><div className="h-full rounded-full bg-vino" style={{ width: `${vida / GOLPES * 50}%` }} /></div></div>
+    <div className="mt-3 grid grid-cols-2 gap-3">{(enLinea ? [rol, otro(rol)] : ROLES).map((r) => { const mio = !enLinea || r === rol, ya = k(r) >= GOLPES
+      return mio ? <Toque key={r} etiqueta={`Hechizo de ${n(r)}`} disabled={ya} pulso={k(r)} alTocar={() => tocar(r)} className="hechizo"><Sparkles className="mx-auto size-7" /><span className="block truncate font-bold">{ya ? '¡Listo!' : enLinea ? '¡Hechizo!' : n(r)}</span><span className="tabular-nums">{k(r)} de {GOLPES}</span></Toque>
+        : <div key={r} className="hechizo ajeno grid place-content-center text-center"><span className="block truncate font-bold">{n(r)}</span><span className="tabular-nums">{k(r)} de {GOLPES}</span></div> })}</div>
+  </>
+}
+
+function Estrellas({ P, rol, hacer, n }) {
+  const [paso, setPaso] = useState(-1) // -1 sin empezar; ESTRELLAS al terminar
+  const [cuantas, setCuantas] = useState(0)
+  const [hay, setHay] = useState(false)
+  const lugares = useMemo(() => Array.from({ length: ESTRELLAS }, () => [8 + Math.random() * 74, 6 + Math.random() * 62]), [])
+  useEffect(() => { if (paso < 0 || paso >= ESTRELLAS) return; setHay(true); const t = setTimeout(() => setPaso(paso + 1), 1000); return () => clearTimeout(t) }, [paso])
+  if (P.fin) return <p className="text-center text-6xl" aria-hidden="true">🌠</p>
+  if (rol !== P.actor) return <Espera2>{n(P.actor)} está atrapando estrellas para los dos reinos…</Espera2>
+  if (paso < 0) return <><p className="text-lg leading-snug">¡Llueven estrellas! Toca todas las que puedas. Cada una da 5 ✨ a cada reino.</p><Boton className="mt-4 w-full" onClick={() => setPaso(0)}>Atrapar estrellas</Boton></>
+  if (paso >= ESTRELLAS) return <><p className="text-center text-lg">Atrapaste <b>{cuantas}</b> de {ESTRELLAS}.</p><Boton className="mt-3 w-full" onClick={() => hacer('ATRAPAR', { cuantas })}>Repartir estrellas</Boton></>
+  const [x, y] = lugares[paso]
+  return <><div className="cielito">{hay && <button key={paso} type="button" aria-label="Estrella" onPointerDown={(e) => { e.preventDefault(); setHay(false); setCuantas((k) => k + 1); sonar('moneda') }} onKeyDown={(e) => { if (e.key === 'Enter') { setHay(false); setCuantas((k) => k + 1) } }} style={{ left: `${x}%`, top: `${y}%` }}><Star size={40} fill="#ffe08a" color="#fff6d0" /></button>}</div><p className="mt-2 text-center text-lg tabular-nums">{cuantas} atrapadas, quedan {ESTRELLAS - paso - 1}</p></>
+}
+
+function Beso({ estado, P, rol, enLinea, hacer, n }) {
+  if (P.fin) return <p className="text-center text-6xl" aria-hidden="true">💋</p>
+  return <>
+    <p className="text-lg leading-snug">Un ladrón se llevó un beso de {n(P.actor)}. {enLinea ? `Para recuperarlo, ${n(P.actor)} debe mandar uno a la cámara.` : `Para recuperarlo, ${n(P.actor)} debe darle uno de verdad a ${n(otro(P.actor))}.`}</p>
+    {rol === P.actor ? <div className="mt-4 space-y-2.5"><Boton className="w-full" onClick={() => hacer('SI')}>Beso recuperado. +40 ✨</Boton><Boton estilo="claro" className="w-full" onClick={() => hacer('PAGAR')}>Dejar que escape (−{Math.min(30, estado.jugadores[rol].polvo)} ✨)</Boton></div>
+      : <Espera2>¡Prepárate para recibir un beso!</Espera2>}
+  </>
+}
+
+const TITULO_SORPRESA = ['Lluvia de estrellas', 'Ladrón de besos', 'El dragón de la distancia']
+function Juego({ lado, juego, rol, alCerrar }) {
+  const { estado, enviar, error, sala, vivo } = juego
+  const P = estado.pendiente, enLinea = sala.modo === 'linea', soy = rol === P.actor
+  const n = (r) => estado.jugadores[r].nombre
+  const c = TABLERO.find((x) => x.tipo === P.tipo), I = c.icono
+  const sorpresa = P.tipo === 'sorpresa' ? +P.carta.split(':')[1] : null
+  const abierto = useRef(true)
+  useEffect(() => { abierto.current = true; return () => { abierto.current = false } }, [])
+  // Si justo se está guardando otra cosa, insiste un momento para no perder el toque.
+  const hacer = async (tipo, extra = {}, por = rol) => {
+    for (let k = 0; k < 12; k++) {
+      if (await enviar({ tipo, por, pid: P.id, ...(typeof extra === 'function' ? extra() : extra) })) return true
+      if (!abierto.current) return false
+      await pausa(220)
+    }
+    return false
+  }
+  const Pieza = P.tipo === 'sorpresa' ? [Estrellas, Beso, Dragon][sorpresa] ?? Beso : { conoces: Conoces, dibujo: Dibujo, latidos: Latidos }[P.tipo]
+  const titulo = sorpresa == null ? c.nombre : TITULO_SORPRESA[sorpresa]
+  const cambiar = ['conoces', 'dibujo'].includes(P.tipo) && !P.cambiada && !Object.keys(P.respuestas ?? {}).length
+  const pie = !P.fin && soy && sorpresa !== 1 && <div className="mt-3 flex gap-2">{cambiar && <Boton estilo="claro" className="min-w-0 flex-1 px-2!" onClick={() => hacer('CAMBIAR')}>{P.tipo === 'dibujo' ? 'Otra palabra' : 'Otra pregunta'}</Boton>}<Boton estilo="claro" className="min-w-0 flex-1 px-2!" onClick={() => hacer('NO')}>Saltar</Boton></div>
+  return (
+    <Ventana carta lado={lado && P.tipo !== 'dibujo'} titulo={titulo} ancho={P.tipo === 'dibujo' ? 'max-w-lg bajo:max-w-3xl' : 'max-w-md'} alCerrar={alCerrar} cerrar="Ver el tablero">
+      <div className="mb-3 flex items-center gap-3 pr-10 bajo:mb-2">
+        <span className="grid size-11 shrink-0 place-items-center rounded-full bg-vino text-[#f3d77f] ring-2 ring-oro ring-offset-2 ring-offset-pergamino bajo:size-9"><I size={22} aria-hidden="true" /></span>
+        <div className="min-w-0"><Titulo className="text-2xl!">{titulo}</Titulo><p className="text-base leading-tight">Turno de {n(P.actor)}, juegan los dos</p></div>
+      </div>
+      <Pieza key={P.id} {...{ estado, P, rol, enLinea, hacer, vivo, n, pie }} />
+      {P.fin && <div className="mt-3 text-center" role="status"><p className="font-cuento text-2xl leading-tight text-balance">{P.fin.texto}</p>
+        <p className="mt-1 text-lg font-bold">{P.fin.monto ? `+${P.fin.monto} ✨ para cada reino${P.fin.piedra ? ' y una piedra de luz' : ''}` : 'Nadie pierde puntos.'}</p></div>}
+      {error && <p role="alert" className="mt-3 text-center font-bold text-vino">{error}</p>}
+      {P.fin ? soy ? <Boton className="mt-4 w-full" onClick={() => hacer('SEGUIR')}>Seguir la aventura</Boton> : <Espera2>{n(P.actor)} continúa cuando estén listos.</Espera2>
+        : P.tipo !== 'dibujo' && pie}
+    </Ventana>
+  )
+}
+
+// Se abre desde el detalle de cualquier casilla, para no sumar otro botón a la barra.
+function EsconderRegalo({ estado, i, rol, enviar, ocupado }) {
+  const [abierto, setAbierto] = useState(false)
+  const [nota, setNota] = useState('')
+  const pareja = estado.jugadores[otro(rol)].nombre, polvo = estado.jugadores[rol].polvo
+  const mios = (estado.regalos ?? []).filter((g) => g.de === rol), aqui = mios.find((g) => g.casilla === i)
+  if (estado.fase !== 'juego') return null
+  const caja = 'mt-4 border-t border-[#a88422]/40 pt-3'
+  if (aqui) return <p className={`${caja} flex items-center gap-2 text-lg leading-snug`}><Gift className="shrink-0 text-vino" aria-hidden="true" />Aquí escondiste {aqui.clase === 'flor' ? 'una flor' : 'una nota'} para {pareja}.</p>
+  if (mios.length >= MAX_REGALOS) return <p className={`${caja} leading-snug`}>Ya tienes {MAX_REGALOS} regalos escondidos. Cuando {pareja} encuentre uno, podrás esconder otro.</p>
+  if (!abierto) return <div className={caja}><Boton estilo="claro" icono={Gift} className="w-full" onClick={() => setAbierto(true)}>Esconder un regalo aquí</Boton></div>
+  const dar = (clase) => enviar({ tipo: 'REGALO', por: rol, casilla: i, clase, texto: nota })
+  return <div className={caja}>
+    <p className="leading-snug">{pareja} lo descubrirá al caer en esta casilla. El lugar es secreto.</p>
+    <Boton className="mt-3 w-full" icono={Flower2} disabled={ocupado || polvo < REGALOS.flor.costo} onClick={() => dar('flor')}>Una flor por {REGALOS.flor.costo} ✨</Boton>
+    <form className="mt-3 space-y-2" onSubmit={(e) => { e.preventDefault(); dar('nota') }}>
+      <label className="block font-bold">O una nota secreta<textarea rows={2} maxLength={160} value={nota} onChange={(e) => setNota(e.target.value)} placeholder="Algo que quieras decirle…" className={`${CAMPO} mt-1 resize-none font-normal`} /></label>
+      <Boton type="submit" estilo="vino" className="w-full" disabled={!nota.trim() || ocupado || polvo < REGALOS.nota.costo}>Esconder nota por {REGALOS.nota.costo} ✨</Boton>
+    </form>
+  </div>
 }
 
 function DetalleCasilla({ lado, estado, i, rol, enviar, ocupado, alCerrar }) {
@@ -1522,6 +1996,7 @@ function DetalleCasilla({ lado, estado, i, rol, enviar, ocupado, alCerrar }) {
           onClick={async () => { if (await enviar({ tipo: 'CONSTRUIR', por: rol, casilla: i, turno: estado.turnos })) alCerrar() }}>
           {estado.mejoro ? 'Ya construiste en este turno' : estado.jugadores[rol].polvo < costo ? `Mejorar cuesta ${costo} ✨` : `Construir por ${costo} ✨`}</Boton>}
       </>}
+      <EsconderRegalo estado={estado} i={i} rol={rol} enviar={enviar} ocupado={ocupado} />
     </Ventana>
   )
 }
@@ -1551,7 +2026,7 @@ function Libro({ estado, rol, enviar, alCerrar }) {
       {Object.keys(CLASES).map((clase) => { const l = estado.promesas.filter((p) => p.clase === clase); return l.length > 0 && (
         <section key={clase} className="mt-5"><h3 className="font-cuento text-xl">{CLASES[clase]}</h3>
           <ul className="mt-1 divide-y divide-[#a88422]/30">{l.map((p) => (
-            <li key={p.id}><label className="flex min-h-11 cursor-pointer items-center gap-3 py-2 leading-snug"><input type="checkbox" checked={p.cumplida} onChange={() => enviar({ tipo: 'PROMESA', por: rol, id: p.id })} className="size-5 shrink-0 accent-vino" />
+            <li key={p.id}><label className="flex min-h-11 cursor-pointer items-center gap-3 py-2 leading-snug"><input type="checkbox" hidden={clase === 'nota'} checked={p.cumplida} onChange={() => enviar({ tipo: 'PROMESA', por: rol, id: p.id })} className="size-5 shrink-0 accent-vino" />
               <span className={`min-w-0 wrap-anywhere ${p.cumplida ? 'line-through opacity-65' : ''}`}>{p.texto}{p.da !== 'ambos' && <span className="block text-base text-[#6a5647]">De {n(p.da)} para {n(p.recibe)}</span>}</span></label></li>
           ))}</ul></section>) })}
       {estado.diario.length > 0 && <details className="mt-5"><summary className="cursor-pointer py-2 font-cuento text-xl">Crónica de la partida</summary><ul className="space-y-1.5 leading-snug">{estado.diario.map((d) => <li key={d.id} className="wrap-anywhere">{d.texto}</li>)}</ul></details>}
@@ -1711,7 +2186,7 @@ function Partida({ juego, silencio, setSilencio, animar, setAnimar }) {
     antes.current = estado
     if (a === estado) return
     const viejas = new Set((a.cuentas ?? []).map((m) => m.id)), nuevas = (estado.cuentas ?? []).filter((m) => !viejas.has(m.id))
-    if (nuevas.length) setBilletes(nuevas.slice(-4))
+    if (nuevas.length && !estado.pendiente?.fin) setBilletes(nuevas.slice(-4)) // los juegos ya muestran su premio
     const obra = Object.keys(estado.planes).find((i) => estado.planes[i].nivel !== a.planes[i]?.nivel)
     if (obra) setSello({ i: +obra, id: `${obra}-${estado.planes[obra].nivel}` })
     if (estado.piedras > a.piedras) setLuz(frase('piedra', estado.piedras))
@@ -1759,7 +2234,7 @@ function Partida({ juego, silencio, setSilencio, animar, setAnimar }) {
   const mensaje = moviendo ? !quietos ? `${n(estado.tirada.por)} lanza los dados…` : `${n(estado.tirada.por)} avanza ${estado.tirada.dados[0] + estado.tirada.dados[1]} casillas…`
     : P ? `${n(P.actor)} ${ACCION[P.tipo]}` : miTurno && enLinea ? 'Es tu turno' : `Turno de ${n(estado.turno)}`
 
-  const verso = moviendo ? null : luz ?? (enLinea && !P && !miTurno ? frase('turno', estado.turnos) : null)
+  const verso = moviendo ? null : luz ?? (enLinea && !P && !miTurno ? estado.turnos % 3 === 2 && (estado.regalos ?? []).every((g) => g.de !== rol) ? 'Mientras esperas, toca una casilla y esconde un regalo.' : frase('turno', estado.turnos) : null)
 
   return (
     <div className="min-h-dvh">
@@ -1786,7 +2261,7 @@ function Partida({ juego, silencio, setSilencio, animar, setAnimar }) {
             {es3D && <Icono icono={LocateFixed} etiqueta="Centrar el tablero" className="pointer-events-auto bg-noche/75" onClick={() => motor.current?.centrar()} />}
           </div>
           <nav aria-label="Acciones" className="barra lateral pointer-events-auto flex w-full max-w-3xl gap-1.5 rounded-2xl p-1.5 sm:w-auto sm:gap-2.5 sm:p-2.5">
-            {P && !moviendo ? <Madera principal icono={Mail} onClick={() => setOculta(null)}>{puedo ? 'Abrir carta' : 'Ver carta'}</Madera>
+            {P && !moviendo ? <Madera principal icono={Mail} onClick={() => setOculta(null)}>{PARA_DOS.includes(P.tipo) ? 'Abrir juego' : puedo ? 'Abrir carta' : 'Ver carta'}</Madera>
               : <Madera principal={miTurno && !moviendo} icono={Dices} disabled={!miTurno || moviendo || enviando || (es3D && (!listo || cortina))} onClick={tirar}>Tirar dados</Madera>}
             <Madera icono={BookHeart} aviso={estado.promesas.length} onClick={() => setVentana('libro')} aria-label="Libro de Promesas">Promesas</Madera>
             <Madera icono={PenLine} onClick={() => setVentana('cartas')} aria-label="Nuestras cartas">Cartas</Madera>
@@ -1798,11 +2273,11 @@ function Partida({ juego, silencio, setSilencio, animar, setAnimar }) {
       {es3D && listo && !enMundo && !moviendo && <nav aria-label="Casillas del tablero" className="casillas">{TABLERO.map((c, i) => <button key={i} type="button" onClick={() => setVentana(i)}>{c.nombre}</button>)}</nav>}
       {es3D && <Cortina cerrada={cortina}>{!listo && <p role="status" className="absolute inset-0 grid place-content-center gap-2 p-6 text-center font-cuento text-3xl text-[#4a2d4f]">Cruzando las nubes…<span className="text-xl italic text-balance">{frase('carga', Math.floor(Date.now() / 60000))}</span></p>}</Cortina>}
 
-      {quiereCarta && llego && !(es3D && !listo) && <Evento key={P.id} lado={es3D} estado={estado} puedo={puedo} ocupado={enviando} enviar={enviar} alCerrar={() => setOculta(P.id)} />}
+      {quiereCarta && llego && !(es3D && !listo) && (PARA_DOS.includes(P.tipo) ? <Juego key={P.id} lado={es3D} juego={juego} rol={rol} alCerrar={() => setOculta(P.id)} /> : <Evento key={P.id} lado={es3D} estado={estado} puedo={puedo} ocupado={enviando} enviar={enviar} alCerrar={() => setOculta(P.id)} />)}
       {typeof ventana === 'number' && llego && <DetalleCasilla lado={es3D} estado={estado} i={ventana} rol={rol} enviar={enviar} ocupado={enviando || moviendo} alCerrar={() => setVentana(null)} />}
       {billetes.length > 0 && !moviendo && <ul className="billetes" role="status">{billetes.map((m) => <Billete key={m.id} m={m} nombre={n(m.r)} />)}</ul>}
       {sello && !moviendo && <div className="sellada" key={sello.id} role="status"><Escritura estado={estado} i={sello.i} /><span className="cera">{estado.planes[sello.i].nivel ? 'Construido' : 'Vendido'}</span></div>}
-      {ROLES.map((r) => ventana === `bienes-${r}` && <Bienes key={r} estado={estado} rol={r} alCerrar={() => setVentana(null)} />)}
+      {ROLES.map((r) => ventana === `bienes-${r}` && <Bienes key={r} estado={estado} rol={r} propio={r === rol} alCerrar={() => setVentana(null)} />)}
       {ventana === 'libro' && <Libro estado={estado} rol={rol} enviar={enviar} alCerrar={() => setVentana(null)} />}
       {ventana === 'cartas' && <NuestrasCartas estado={estado} rol={rol} enviar={enviar} ocupado={enviando} alCerrar={() => setVentana(null)} />}
       {ventana === 'chat' && <Chat estado={estado} rol={rol} enviar={enviar} ocupado={enviando} alCerrar={() => setVentana(null)} />}
@@ -1945,6 +2420,7 @@ function Bienvenida({ alCerrar }) {
         <li key={t} className="flex items-center gap-4 rounded-xl bg-[#d4af372e] p-3 bajo:flex-col bajo:gap-2 bajo:text-center"><span className="grid h-14 w-24 shrink-0 place-items-center" aria-hidden="true">{dibujo}</span><span className="font-cuento text-xl leading-tight bajo:text-lg">{i + 1}. {t}</span></li>
       ))}</ol>
       <Boton className="w-full" onClick={alCerrar}>¡A jugar!</Boton>
+      <p className="mt-3 text-center leading-snug text-balance bajo:mt-2">Toca una casilla para conocerla o para esconderle un regalo a tu pareja.</p>
     </Ventana>
   )
 }
