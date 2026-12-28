@@ -1,6 +1,6 @@
 # Prompts para nuevas figuras
 
-Adjunta en Gemini las imágenes originales de los personajes cuando el prompt los mencione. Pide formato cuadrado y descarga en la mayor calidad. Ninguna es obligatoria: el juego ya funciona completo.
+Adjunta en Gemini las imágenes originales de los personajes cuando el prompt los mencione. Pide formato cuadrado y descarga en la mayor calidad. Las seis figuras de esta lista ya están en el juego; usa los prompts si quieres rehacer alguna.
 
 ## 1. Reencuentro en el puente (la más importante)
 

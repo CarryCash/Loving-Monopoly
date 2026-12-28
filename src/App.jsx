@@ -1,10 +1,10 @@
 // Dos Reinos, Un Destino
-// Índice: 1) Contenido  2) Reglas  3) Sonido  4) Salas en línea  5) Piezas visuales  6) Pantallas
+// Índice: 1) Contenido  2) Reglas  3) Sonido  4) Salas en línea  5) Piezas visuales  6) Mundo 3D  7) Pantallas
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createClient } from '@supabase/supabase-js'
 import {
   ArrowLeft, Bird, BookHeart, Castle, Check, CloudFog, Copy, Crown, Dices, Flower2, Heart, HeartHandshake, Hourglass,
-  Mail, Map as MapIcon, Music, PenLine, Plus, Settings, Share2, Sparkles, Star, Sunrise, Trash2, Users, Utensils, Clapperboard,
+  LocateFixed, Mail, Map as MapIcon, MessageCircleHeart, Music, PenLine, Plus, Settings, Share2, Sparkles, Star, Sunrise, Trash2, Users, Utensils, Clapperboard,
   Mic2, Volume2, VolumeX, Wifi, WifiOff, X,
 } from 'lucide-react'
 
@@ -130,7 +130,7 @@ export function nuevaPartida(nombres = {}, cartas = []) {
   return {
     fase: 'sala', jugadores: { princesa: jugador('princesa'), principe: jugador('principe') },
     turno: 'princesa', turnos: 0, planes: {}, pendiente: null, piedras: 0, puente: false, tirada: null, mejoro: false,
-    mazos: { buho: [], oraculo: [] }, cartas, promesas: [], diario: [], final: null,
+    mazos: { buho: [], oraculo: [] }, cartas, promesas: [], diario: [], chat: [], final: null,
   }
 }
 
@@ -231,6 +231,12 @@ export function jugar(prev, a) {
       if (s.fase === 'sala' && el.nombre) empezar(s)
       return s
     }
+    case 'CHAT': {
+      const texto = limpiar(a.texto)
+      if (!texto) return prev
+      s.chat = [...(s.chat ?? []), { id: uid(), de: r, texto }].slice(-50)
+      return s
+    }
     case 'CARTA_NUEVA': {
       const texto = limpiar(a.texto)
       if (!texto || !MAZOS[a.mazo] || s.cartas.length >= 60) return prev
@@ -263,6 +269,7 @@ export function jugar(prev, a) {
     case 'REVANCHA': {
       if (s.fase !== 'final') return prev
       const n = nuevaPartida({ princesa: s.jugadores.princesa.nombre, principe: s.jugadores.principe.nombre }, s.cartas)
+      n.chat = s.chat ?? []
       empezar(n)
       return n
     }
@@ -418,8 +425,9 @@ function roce(t = 0, dur = 0.05, vol = 0.15, freq = 1800) {
   n.connect(f).connect(g).connect(audio.destination); n.start(audio.currentTime + t)
 }
 const SONIDOS = {
-  dados: () => [0, 0.09, 0.2, 0.34, 0.52, 0.74].forEach((t) => roce(t, 0.05, 0.3, 900 + Math.random() * 1200)),
-  paso: () => nota(420 + Math.random() * 60, 0, 0.1, 0.04, 'triangle'),
+  dados: () => [0.52, 0.61, 0.96, 1.05, 1.28, 1.37, 1.49, 1.58].forEach((t, i) => roce(t, 0.07, 0.42 - i * 0.04, 500 + Math.random() * 900)),
+  viento: () => { roce(0, 0.9, 0.07, 520); roce(0.35, 1.1, 0.05, 900) },
+  paso: () => { nota(420 + Math.random() * 60, 0.36, 0.1, 0.04, 'triangle'); roce(0.36, 0.05, 0.16, 380) },
   carta: () => { roce(0, 0.28, 0.12, 3200); nota(880, 0.15, 0.7, 0.04) },
   moneda: () => { nota(1175, 0, 0.25, 0.05); nota(1568, 0.08, 0.4, 0.05) },
   piedra: () => [659, 831, 988, 1319].forEach((f, i) => nota(f, i * 0.09, 1.1, 0.06)),
@@ -551,6 +559,7 @@ function Cielo() {
   return (
     <div className="cielo" aria-hidden="true">
       <svg width="100%" height="100%">{estrellas.map((e, i) => <circle key={i} cx={`${e.x}%`} cy={`${e.y}%`} r={e.r} fill={i % 5 ? '#fff' : '#ffe08a'} opacity=".8" style={{ animationDelay: `${e.d}s` }} />)}</svg>
+      {[[-14, 58, 70], [48, 66, 78], [8, 80, 90], [62, 4, 42], [-18, 16, 40]].map(([x, y, w], i) => <img key={i} src={`/figuras/nube${1 + (i % 3)}.webp`} alt="" className="deriva" style={{ left: `${x}%`, top: `${y}%`, width: `max(${w}vw, ${w * 7}px)`, animationDelay: `${i * -7}s` }} />)}
     </div>
   )
 }
@@ -571,13 +580,14 @@ const Icono = ({ icono: I, etiqueta, className = '', ...p }) => (
 )
 const CAMPO = 'w-full rounded-lg border border-[#a88422] bg-white/80 px-3 py-2.5 text-lg text-tinta placeholder:text-[#7d6b58]'
 
-function Ventana({ titulo, alCerrar, carta, ancho = 'max-w-md', cerrar = 'Cerrar', children }) {
+// `lado`: panel junto a la escena 3D, que sigue viva y se puede girar mientras se lee.
+function Ventana({ titulo, alCerrar, carta, lado, ancho = 'max-w-md', cerrar = 'Cerrar', children }) {
   const ref = useRef(null)
-  useEffect(() => { const d = ref.current; d.showModal(); return () => d.close() }, [])
+  useEffect(() => { const d = ref.current; if (lado) d.show(); else d.showModal(); return () => d.close() }, [])
   return (
-    <dialog ref={ref} className={carta ? 'carta' : ''} aria-label={titulo} onCancel={(e) => { e.preventDefault(); alCerrar() }}>
-      <div className={`pergamino marco relative w-[calc(100vw-24px)] ${ancho} max-h-[88dvh] overflow-y-auto rounded-2xl p-6 pt-7 shadow-2xl`}>
-        <Icono icono={X} etiqueta={cerrar} onClick={alCerrar} className="absolute! right-2 top-2 hover:bg-black/10!" />
+    <dialog ref={ref} className={`${carta ? 'carta' : ''} ${lado ? 'lado' : ''}`} aria-label={titulo} onCancel={(e) => { e.preventDefault(); alCerrar() }} onKeyDown={(e) => { if (lado && e.key === 'Escape') alCerrar() }}>
+      <div className={`pergamino marco relative w-[calc(100vw-24px)] ${ancho} ${lado ? 'max-h-[58dvh] lg:max-h-[88dvh]' : 'max-h-[88dvh]'} overflow-y-auto rounded-2xl p-6 pt-7 shadow-2xl`}>
+        <Icono icono={X} etiqueta={cerrar} onClick={alCerrar} className="absolute! right-2 top-2 z-10 hover:bg-black/10!" />
         {children}
       </div>
     </dialog>
@@ -650,7 +660,7 @@ const celda = (i) => (i <= 5 ? [5, 5 - i] : i <= 10 ? [10 - i, 0] : i <= 15 ? [0
 const borde = (n) => ((n === 0 ? 0 : n === 6 ? 6.5 : n + 0.25) / 6.5) * 100
 const COLOR = { princesa: '#e07a5f', principe: '#2f4a8a' }
 
-function Tablero({ estado, pos, tirando, vueltas, alTocar, children }) {
+function Tablero({ estado, pos, tirando, vueltas, alTocar }) {
   const juntos = pos.princesa === pos.principe
   return (
     <div className="tablero @container relative aspect-square w-full rounded-xl p-[2%]">
@@ -674,7 +684,6 @@ function Tablero({ estado, pos, tirando, vueltas, alTocar, children }) {
           })}
           <div className="relative overflow-hidden rounded-lg border border-oro/60" style={{ gridArea: '2 / 2 / 6 / 6' }}>
             <Puente cuadrado piedras={estado.piedras} className="absolute inset-0 size-full" />
-            {children}
             {estado.tirada && <div className="absolute inset-x-0 bottom-[4%] flex justify-center gap-[4%]" style={{ '--d': 'clamp(26px, 8.5cqw, 58px)' }}><Dado valor={estado.tirada.dados[0]} vueltas={vueltas} /><Dado valor={estado.tirada.dados[1]} vueltas={-vueltas} /></div>}
           </div>
         </div>
@@ -693,15 +702,15 @@ function Tablero({ estado, pos, tirando, vueltas, alTocar, children }) {
 }
 
 function Retrato({ rol, className = 'size-14' }) {
-  return <span className={`${className} block shrink-0 overflow-hidden rounded-full border-2 border-oro bg-gradient-to-b from-[#3b4d85] to-noche2`}><img src={`/figuras/${rol}.webp`} alt="" className="w-full scale-[1.45] origin-[50%_8%]" /></span>
+  return <span className={`${className} block shrink-0 overflow-hidden rounded-full border-2 border-oro bg-gradient-to-b from-[#3b4d85] to-noche2`}><img src={`/figuras/${rol}.webp`} alt="" className="w-full scale-[1.5] origin-[52%_2%]" /></span>
 }
 
 function Jugador({ estado, rol, activo, enLinea, yo }) {
   const j = estado.jugadores[rol]
   const n = Object.values(estado.planes).filter((p) => p.de === rol).length
   return (
-    <div className={`flex min-w-0 flex-1 items-center gap-2.5 rounded-2xl border p-2 transition sm:p-3 ${activo ? 'border-oro bg-noche2' : 'border-white/15 bg-noche/60'}`}>
-      <Retrato rol={rol} className="size-12 sm:size-14" />
+    <div className={`flex min-w-0 flex-1 items-center gap-2.5 rounded-2xl border p-2 transition ${activo ? 'border-oro bg-[#4a3038]/90' : 'border-white/25 bg-noche/70'}`}>
+      <Retrato rol={rol} className="size-12 lg:size-14" />
       <div className="min-w-0 flex-1">
         <p className="flex items-center gap-1.5 font-cuento text-lg leading-tight"><span className="truncate">{j.nombre}</span>
           {enLinea != null && <span title={enLinea ? 'En línea' : 'Sin conexión'} className={`size-2.5 shrink-0 rounded-full ${enLinea ? 'bg-emerald-400' : 'bg-white/30'}`} />}</p>
@@ -728,14 +737,460 @@ function Destellos() {
   return <div aria-hidden="true">{lista.map((d, i) => { const I = i % 3 ? Star : Heart; return <I key={i} className="destello" size={d.t} fill="currentColor" style={{ left: `${d.x}%`, animationDelay: `${d.d}s` }} /> })}</div>
 }
 
-/* ───────────────────────── 6) PANTALLAS ───────────────────────── */
+/* ───────────────────────── 6) MUNDO 3D ───────────────────────── */
+// El tablero mide 13×13 unidades: esquinas de 2.5 y casillas de 2 × 2.5.
+
+const TIEMPO = { dados: 1900, paso: 430, llegar: 450 }
+const corte = (n) => (n === 0 ? -6.5 : n === 6 ? 6.5 : 2 * n - 6)
+const centro3D = (i) => { const [f, c] = celda(i); return [(corte(c) + corte(c + 1)) / 2, (corte(f) + corte(f + 1)) / 2] }
+const casillaEn = (x, z) => TABLERO.findIndex((_, i) => { const [f, c] = celda(i); return x >= corte(c) && x <= corte(c + 1) && z >= corte(f) && z <= corte(f + 1) })
+const giroCasilla = (i) => (i % 5 === 0 ? [-45, 45, 135, -135][i / 5] : [0, 90, 180, -90][Math.floor(i / 5)]) * (Math.PI / 180)
+const suave = (k) => k * k * (3 - 2 * k)
+const limitar = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v))
+
+const NOCHE = ['#0d1236', '#3a3568', '#a87a94']
+const ALBA = ['#5c6fae', '#e9a58c', '#ffe3b0']
+const ATARDECER = ['#2b2a63', '#a8577a', '#ffb98a']
+
+// Cada mundo recibe las herramientas `u` y coloca lo que se ve en su isla.
+const MUNDOS = {
+  salida: { cielo: ALBA, suelo: '#8fa765', luz: '#fff0b8', hacer(u) {
+    for (const x of [-2, 2]) { u.cil(0.35, 0.42, 3.4, '#efe3c4', x, 1.7, -1); u.esf(0.42, '#e0b84a', x, 3.55, -1) }
+    u.toro(2, 0.24, '#e0b84a', 0, 3.4, -1, Math.PI); u.disco(1.75, '#fff3c0', 0, 2.1, -1.1); u.flores(26)
+  } },
+  'Playlist de los Reinos': { cielo: ['#171243', '#6a3a86', '#e58fa8'], suelo: '#4c3f78', luz: '#ffb7dc', hacer(u) {
+    const d = u.cil(2.5, 2.5, 0.16, '#15131c', 0, 0.14, -0.4); for (const r of [1, 1.5, 2]) u.toro(r, 0.015, '#5d5870', 0, 0.23, -0.4).rotation.x = Math.PI / 2
+    u.cil(0.75, 0.75, 0.04, '#e07a5f', 0, 0.24, -0.4); u.gira(d)
+    for (const x of [-3.6, 3.6]) { u.caja(1.1, 2.4, 0.9, '#5b3421', x, 1.2, -1.6); for (const [y, r] of [[0.75, 0.38], [1.7, 0.25]]) { const c = u.cil(r, r * 0.7, 0.12, '#d4af37', x, y, -1.13); c.rotation.x = Math.PI / 2; u.late(c) } }
+    u.simbolos(['♪', '♫', '♥'], 12, '#ffe08a')
+  } },
+  buho: { cielo: ['#081027', '#1d2f55', '#51668c'], suelo: '#33513f', luz: '#e9ff9c', hacer(u) {
+    for (let k = 0; k < 11; k++) { const a = Math.PI * (0.95 + k * 0.11); u.arbol(Math.cos(a) * 4, Math.sin(a) * 3.3, 1.5 + (k % 3) * 0.45, '#24513d') }
+    u.cil(0.65, 0.8, 0.9, '#6a4a33', 0, 0.45, -0.7); u.flota(u.img('buho', 3.1, 0, 1.05, -0.7), 0.16); u.simbolos(['✉', '♥'], 8, '#fff1cf')
+  } },
+  'Banquete Virtual': { cielo: ATARDECER, suelo: '#75608a', luz: '#ffd890', hacer(u) {
+    u.mesa(0, 0.6, '#f7efe0'); u.toro(1.45, 0.16, '#e0b84a', 0, 2.7, -2); u.disco(1.35, '#a8d4ff', 0, 2.7, -2.05); u.flores(12)
+  } },
+  oraculo: { cielo: ['#070b26', '#1c2768', '#5b58a8'], suelo: '#4d5b8c', luz: '#ffe9a0', hacer(u) {
+    for (const [r, y] of [[2.6, 0.12], [2, 0.36], [1.4, 0.6]]) u.cil(r, r + 0.1, 0.26, '#d9d6ea', 0, y, -0.8)
+    u.halo('#5f7dff', 7, 0, 2.7, -1.6); u.flota(u.img('oraculo', 3.4, 0, 0.75, -0.7), 0.05); u.simbolos(['✦', '★', '☾'], 14, '#ffe9a0')
+  } },
+  torre: { cielo: ['#2a3044', '#5f6780', '#a9afc0'], suelo: '#5b6660', luz: '#dfe6ff', hacer(u) {
+    u.img('torreta', 5.6, 0, 0, -1.2); for (const x of [-3.7, 3.8]) u.arbol(x, -1.6, 1.8, '#46534f'); u.niebla(9)
+  } },
+  'Cine Bajo las Estrellas': { cielo: ['#070a20', '#20265a', '#6a5a92'], suelo: '#3f5a4a', luz: '#cfe2ff', hacer(u) {
+    u.caja(5.2, 3.1, 0.18, '#3a1f14', 0, 2.5, -2); u.pantalla(4.8, 2.7, 0, 2.5, -1.89); for (const x of [-2, 2]) u.caja(0.18, 1.2, 0.18, '#3a1f14', x, 0.6, -2)
+    for (const x of [-0.75, 0.75]) { u.caja(1.1, 0.4, 0.9, '#7c2338', x, 0.35, 1.1); u.caja(1.1, 0.95, 0.22, '#8c2f45', x, 0.75, 1.55) }
+  } },
+  portal: { cielo: ['#160f3d', '#5b2f86', '#4fb3c9'], suelo: '#4a6b74', luz: '#9ff3ff', hacer(u) {
+    u.halo('#66e0ff', 8, 0, 2.6, -1.6); u.remolino(1.95, 0, 2.6, -1.2)
+    for (const [r, c, v] of [[2.1, '#e0b84a', 0.35], [2.45, '#8fe8ff', -0.5]]) { const t = u.toro(r, 0.12, c, 0, 2.6, -1.2); u.anim((s) => { t.rotation.z = s * v }) ; for (let k = 0; k < 8; k++) { const b = u.esf(0.14, '#fff0b0', Math.cos(k * 0.785) * r, Math.sin(k * 0.785) * r, 0, t, true) ; b.name = 'gema' } }
+    u.cil(1.9, 2.3, 0.4, '#8b8398', 0, 0.2, -1.2)
+  } },
+  'Noche de Juglares': { cielo: ['#12092b', '#5a1f55', '#d0627a'], suelo: '#4a2c4d', luz: '#ffd0e4', hacer(u) {
+    u.cil(3, 3.2, 0.4, '#7a4a2e', 0, 0.2, -0.6); u.cil(0.35, 0.4, 0.06, '#c9a94b', 0, 0.43, -0.3); u.cil(0.035, 0.035, 1.7, '#d4af37', 0, 1.25, -0.3); u.esf(0.2, '#d8d8e0', 0, 2.2, -0.3)
+    for (const [x, c] of [[-2.4, '#ff9ac4'], [0, '#ffe08a'], [2.4, '#8fc4ff']]) u.foco(x, c); u.simbolos(['♪', '♫'], 10, '#ffe08a')
+  } },
+  jardin: { cielo: ['#6fa3d8', '#bfd9ee', '#ffeccb'], suelo: '#7fae5b', luz: '#ffffff', hacer(u) {
+    u.flores(70); for (const [x, z, h] of [[-3.7, -1.8, 2.2], [3.8, -1.5, 1.9], [-2.4, -3.4, 2.5], [2.3, -3.4, 2.3]]) u.arbol(x, z, h, '#5b9a4c', true)
+    u.cil(1.35, 1.5, 0.4, '#e6dcc6', 0, 0.2, -1); u.cil(1.15, 1.15, 0.06, '#7cc4e4', 0, 0.41, -1); u.cil(0.16, 0.24, 1.3, '#e6dcc6', 0, 0.9, -1); u.cil(0.6, 0.25, 0.25, '#e6dcc6', 0, 1.6, -1)
+  } },
+  'El Gran Baile': { cielo: ['#1b1440', '#6d2f5c', '#f0a978'], suelo: '#8a5a3c', luz: '#ffe5a0', hacer(u) {
+    u.ajedrez(3); u.img('palacio', 6.2, 0, 0.1, -3.2); u.toro(1.1, 0.06, '#e0b84a', 0, 4.4, 0.2).rotation.x = Math.PI / 2
+    for (let k = 0; k < 8; k++) u.esf(0.13, '#fff0b0', Math.cos(k * 0.785) * 1.1, 4.55, 0.2 + Math.sin(k * 0.785) * 1.1, null, true)
+  }, juntos: 1.1 },
+  'Abrazo del Alba': { cielo: ['#7088c8', '#f5a58a', '#fff0b8'], suelo: '#a3ad68', luz: '#ffe9c0', hacer(u) {
+    u.halo('#ffd27a', 13, 0, 2.6, -7); u.disco(1.9, '#fff2c2', 0, 2.4, -6.8); u.flores(48); u.simbolos(['♥'], 12, '#ff8f7a')
+  }, juntos: 0.62 },
+  hechizo: { cielo: ['#12082e', '#4b2380', '#a45fb4'], suelo: '#53407a', luz: '#d9a4ff', hacer(u) {
+    u.halo('#b56bff', 7, 0, 2.3, -1.8); for (const y of [0.25, 4.05]) u.cil(1.35, 1.35, 0.26, '#d4af37', 0, y, -1)
+    for (let k = 0; k < 3; k++) u.cil(0.07, 0.07, 3.7, '#d4af37', Math.cos(k * 2.1 + 0.5) * 1.15, 2.15, -1 + Math.sin(k * 2.1 + 0.5) * 1.15)
+    u.vidrio(1, 0.1, 1.8, 0, 3.02, -1); u.vidrio(0.1, 1, 1.8, 0, 1.27, -1); u.cil(0.72, 0.05, 1.1, '#ffd977', 0, 2.75, -1); u.cil(0.05, 0.85, 0.65, '#ffd977', 0, 0.72, -1); u.cil(0.03, 0.03, 1.6, '#ffe9a8', 0, 1.6, -1)
+  } },
+  'Cena Real': { cielo: ['#10163f', '#4a3a78', '#d98f8a'], suelo: '#5f6f8a', luz: '#ffdf9a', hacer(u) {
+    u.img('palacio-azul', 6.2, 0, 0.1, -3.2); u.mesa(0, 0.5, '#8c2f45'); u.flores(16)
+  } },
+  'Decreto de Sí a Todo': { cielo: ['#22102e', '#7a2742', '#f0b070'], suelo: '#7d2b40', luz: '#ffe08a', hacer(u) {
+    u.cil(2.2, 2.4, 0.3, '#e9dfc6', 0, 0.15, -1); u.cil(1.6, 1.8, 0.3, '#e9dfc6', 0, 0.45, -1)
+    u.caja(1.6, 0.35, 1.2, '#8c2f45', 0, 1.15, -1); u.caja(1.7, 2.5, 0.25, '#8c2f45', 0, 2.2, -1.6); u.caja(1.95, 0.22, 0.35, '#e0b84a', 0, 3.5, -1.6); for (const x of [-0.92, 0.92]) { u.caja(0.2, 1, 1.25, '#e0b84a', x, 1.1, -1); u.esf(0.2, '#e0b84a', x, 3.75, -1.6) } u.esf(0.28, '#ff6b7f', 0, 3.85, -1.6, null, true)
+    for (const x of [-3.6, 3.6]) { u.cil(0.32, 0.38, 4, '#efe3c4', x, 2, -1.8); u.esf(0.45, '#e0b84a', x, 4.2, -1.8) } u.simbolos(['♛', '♥'], 9, '#ffe08a')
+  } },
+}
+const mundoDe = (i) => MUNDOS[TABLERO[i].nombre] ?? MUNDOS[TABLERO[i].tipo]
+
+async function crearMotor(lienzo, { iconos, alTocar, alFallar }) {
+  const [T, { OrbitControls }, { RoundedBoxGeometry }] = await Promise.all([
+    import('three'), import('three/examples/jsm/controls/OrbitControls.js'), import('three/examples/jsm/geometries/RoundedBoxGeometry.js'),
+  ])
+  const movil = Math.min(window.innerWidth, window.innerHeight) < 600
+  const render = new T.WebGLRenderer({ canvas: lienzo, antialias: true, powerPreference: 'high-performance' })
+  render.setPixelRatio(Math.min(window.devicePixelRatio, movil ? 1.6 : 2))
+  render.shadowMap.enabled = true
+  const camara = new T.PerspectiveCamera(50, 1, 0.1, 260)
+  const control = new OrbitControls(camara, lienzo)
+  Object.assign(control, { enableDamping: true, dampingFactor: 0.07, enablePan: false, minDistance: 8, rotateSpeed: 0.7 })
+
+  // ── Texturas
+  const cargador = new T.TextureLoader()
+  const tx = {}
+  await Promise.all(['princesa', 'principe', 'buho', 'oraculo', 'torreta', 'fortaleza', 'palacio', 'palacio-azul', 'nube1', 'nube2', 'nube3', 'madera', 'terreno'].map(async (n) => {
+    tx[n] = await cargador.loadAsync(`/figuras/${n}.webp`)
+    tx[n].colorSpace = T.SRGBColorSpace
+    tx[n].anisotropy = 8
+  }))
+  await Promise.all(['400 30px "IM Fell DW Pica"', '700 30px "Alegreya Sans"'].map((f) => document.fonts.load(f))).catch(() => {})
+  const pintar = (w, h, fn) => {
+    const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h)
+    const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t
+  }
+  const brillo = pintar(128, 128, (g) => { const r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, '#fff'); r.addColorStop(0.25, '#ffffff99'); r.addColorStop(1, '#fff0'); g.fillStyle = r; g.fillRect(0, 0, 128, 128) })
+  const sombra = pintar(128, 128, (g) => { const r = g.createRadialGradient(64, 64, 8, 64, 64, 62); r.addColorStop(0, '#000c'); r.addColorStop(1, '#0000'); g.fillStyle = r; g.fillRect(0, 0, 128, 128) })
+  const grano = pintar(512, 512, (g) => {
+    g.fillStyle = '#e4e4e4'; g.fillRect(0, 0, 512, 512)
+    for (let k = 0; k < 70; k++) { const x = Math.random() * 512, y = Math.random() * 512, r = 30 + Math.random() * 70, d = g.createRadialGradient(x, y, 0, x, y, r); d.addColorStop(0, k % 2 ? '#ffffff55' : '#8c8c8c44'); d.addColorStop(1, '#0000'); g.fillStyle = d; g.fillRect(x - r, y - r, r * 2, r * 2) }
+    for (let k = 0; k < 5200; k++) { g.fillStyle = k % 2 ? '#ffffff66' : '#5a5a5a3d'; g.fillRect(Math.random() * 512, Math.random() * 512, 1.5, 2 + Math.random() * 4) }
+  })
+  const simbolo = {}
+  const texSimbolo = (s, color) => (simbolo[s + color] ??= pintar(96, 96, (g) => { g.font = '66px "Segoe UI Symbol", "Noto Sans Symbols 2", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = color; g.shadowColor = color; g.shadowBlur = 12; g.fillText(s + '\uFE0E', 48, 52) }))
+
+  // ── Materiales y piezas compartidas
+  const mats = {}
+  const mat = (color, brilla) => (mats[color + brilla] ??= new T.MeshStandardMaterial({ color, roughness: 0.62, metalness: ['#e0b84a', '#d4af37', '#c9a94b'].includes(color) ? 0.45 : 0.03, ...(brilla ? { emissive: color, emissiveIntensity: 1.1 } : {}) }))
+  const imagen = (n, alto) => {
+    const t = tx[n], s = new T.Sprite(new T.SpriteMaterial({ map: t, alphaTest: 0.35, transparent: true }))
+    s.center.set(0.5, 0); s.userData.base = [alto * t.image.width / t.image.height, alto]; s.scale.set(...s.userData.base, 1); return s
+  }
+  const halo = (color, tam, op = 0.8) => { const s = new T.Sprite(new T.SpriteMaterial({ map: brillo, color, transparent: true, opacity: op, blending: T.AdditiveBlending, depthWrite: false })); s.scale.set(tam, tam, 1); return s }
+  const nube = (k, tam, op, color = '#ffffff') => { const t = tx[`nube${1 + (k % 3)}`], s = new T.Sprite(new T.SpriteMaterial({ map: t, color, transparent: true, opacity: op, depthWrite: false })); s.scale.set(tam, tam * t.image.height / t.image.width, 1); return s }
+  const domo = ([a, b, c]) => {
+    const t = pintar(4, 256, (g) => { const r = g.createLinearGradient(0, 0, 0, 256); r.addColorStop(0, a); r.addColorStop(0.36, b); r.addColorStop(0.53, c); r.addColorStop(0.68, b); r.addColorStop(1, a); g.fillStyle = r; g.fillRect(0, 0, 4, 256) })
+    return new T.Mesh(new T.SphereGeometry(120, 32, 24), new T.MeshBasicMaterial({ map: t, side: T.BackSide, depthWrite: false, fog: false }))
+  }
+  const estrellas = (n) => {
+    const p = new Float32Array(n * 3)
+    for (let i = 0; i < n; i++) { const y = Math.random() * 1.5 - 0.5, a = Math.random() * 6.283, r = Math.sqrt(Math.max(0, 1 - y * y)); p.set([Math.cos(a) * r * 110, y * 110, Math.sin(a) * r * 110], i * 3) }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(p, 3))
+    return new T.Points(g, new T.PointsMaterial({ map: brillo, size: 1.5, transparent: true, depthWrite: false, blending: T.AdditiveBlending, color: '#fff3d0' }))
+  }
+  const luces = (esc, calida = '#ffe0b4') => {
+    esc.add(new T.HemisphereLight('#d5d4ff', '#8a6a5a', 2.1))
+    const s = new T.DirectionalLight(calida, 2.6); s.position.set(7, 14, 8); s.castShadow = true; s.shadow.mapSize.set(1024, 1024); s.shadow.bias = -0.0006; s.shadow.normalBias = 0.03
+    Object.assign(s.shadow.camera, { left: -11, right: 11, top: 11, bottom: -11, far: 40 }); esc.add(s)
+  }
+  const pieza = (padre, geo, m, x = 0, y = 0, z = 0) => { const o = new T.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; padre.add(o); return o }
+
+  /* ── Escena del tablero ── */
+  const esc = new T.Scene()
+  esc.add(domo(NOCHE), estrellas(420)); luces(esc)
+  const luna = new T.Sprite(new T.SpriteMaterial({ map: pintar(256, 256, (g) => { g.shadowColor = '#ffe9b0'; g.shadowBlur = 34; g.fillStyle = '#fff1c9'; g.beginPath(); g.arc(128, 128, 78, 0.5, 4.2); g.arc(162, 104, 72, 3.85, 0.85, true); g.fill() }), transparent: true, depthWrite: false })); luna.scale.set(20, 20, 1); luna.position.set(-46, 7, -78); esc.add(luna)
+  const mar = new T.Group(); esc.add(mar)
+  for (let i = 0, n = movil ? 34 : 60; i < n; i++) {
+    const a = i * 2.399, r = 17 + 52 * (i / n), lejos = i / n
+    const c = nube(i, 13 + 22 * lejos + (i % 5) * 1.5, 0.95, ['#ffffff', '#e8d6ef', '#ffe3d6', '#cfc8ea'][i % 4])
+    c.position.set(Math.cos(a) * r, -5.5 + (i % 4) * 0.7 + lejos * (i % 3 === 0 ? 12 : 3), Math.sin(a) * r); mar.add(c)
+  }
+  const maderaDe = (rx, ry, color = '#ffffff') => { const t = tx.madera.clone(); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(rx, ry); return new T.MeshStandardMaterial({ map: t, color, roughness: 0.75 }) }
+  const mesaMat = maderaDe(4, 4, '#b9a6b4'); mesaMat.transparent = true
+  mesaMat.alphaMap = pintar(256, 256, (g) => { g.fillStyle = '#000'; g.fillRect(0, 0, 256, 256); const r = g.createRadialGradient(128, 128, 74, 128, 128, 127); r.addColorStop(0, '#fff'); r.addColorStop(1, '#000'); g.fillStyle = r; g.fillRect(0, 0, 256, 256) })
+  const suelo = pieza(esc, new T.PlaneGeometry(38, 38), mesaMat, 0, -1.02, 0); suelo.rotation.x = -Math.PI / 2; suelo.castShadow = false
+  const canto = new T.MeshStandardMaterial({ roughness: 0.6, map: pintar(2048, 128, (g, w, h) => {
+    g.drawImage(tx.madera.image, 0, 0, 1024, 130, 0, 0, w, h); g.fillStyle = '#2a120866'; g.fillRect(0, 0, w, h); g.strokeStyle = '#d9b250'; g.lineWidth = 5; g.lineCap = 'round'
+    g.strokeRect(-9, 12, w + 18, h - 24); g.lineWidth = 4
+    for (let x = 64; x < w; x += 128) for (const s of [1, -1]) { g.beginPath(); g.moveTo(x, 64); g.bezierCurveTo(x + s * 20, 24, x + s * 56, 34, x + s * 50, 62); g.arc(x + s * 38, 62, 12, 0, s * 4.4, s < 0); g.moveTo(x + s * 8, 76); g.quadraticCurveTo(x + s * 34, 102, x + s * 62, 84); g.stroke() }
+  }) })
+  const tapa = maderaDe(1.5, 1.5, '#a07860')
+  const caja = pieza(esc, new T.BoxGeometry(14.6, 1, 14.6), [canto, canto, tapa, tapa, canto, canto], 0, -0.51, 0); caja.castShadow = false
+  for (const s of [-1, 1]) { pieza(esc, new T.BoxGeometry(14.6, 0.2, 0.62), tapa, 0, 0.08, s * 6.98); pieza(esc, new T.BoxGeometry(0.62, 0.2, 13.4), tapa, s * 6.98, 0.08, 0); pieza(esc, new T.BoxGeometry(13.2, 0.05, 0.05), mat('#d4af37'), 0, 0.17, s * 6.6); pieza(esc, new T.BoxGeometry(0.05, 0.05, 13.2), mat('#d4af37'), s * 6.6, 0.17, 0) }
+
+  // Casillas: se dibujan en un lienzo y se vuelven a pintar cuando cambia un dominio.
+  const imgIcono = await Promise.all(iconos.map((svg) => new Promise((ok) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}` })))
+  const LZ = 2048, U = LZ / 13
+  const lienzoTab = document.createElement('canvas'); lienzoTab.width = lienzoTab.height = LZ
+  const texTab = new T.CanvasTexture(lienzoTab); texTab.colorSpace = T.SRGBColorSpace; texTab.anisotropy = Math.min(16, render.capabilities.getMaxAnisotropy())
+  const pintarCasillas = (estado) => {
+    const g = lienzoTab.getContext('2d'); g.fillStyle = '#4a2c1c'; g.fillRect(0, 0, LZ, LZ); g.textAlign = 'center'; g.textBaseline = 'middle'
+    TABLERO.forEach((c, i) => {
+      const [x, z] = centro3D(i), esquina = i % 5 === 0, w = (esquina ? 2.5 : 2) * U - 7, h = 2.5 * U - 7, p = estado.planes[i]
+      g.save(); g.translate((x + 6.5) * U, (z + 6.5) * U)
+      const base = () => { const r = g.createLinearGradient(-w / 2, -h / 2, w / 2, h / 2); if (esquina) { r.addColorStop(0, '#f3dfa4'); r.addColorStop(1, '#d6b35c') } else { r.addColorStop(0, '#fbf3de'); r.addColorStop(1, '#e6d3ab') } return r }
+      if (esquina) { g.fillStyle = base(); g.fillRect(-w / 2, -w / 2, w, w); g.strokeStyle = '#a8842299'; g.lineWidth = 4; g.strokeRect(-w / 2 + 12, -w / 2 + 12, w - 24, w - 24) }
+      g.rotate(giroCasilla(i))
+      if (!esquina) { g.fillStyle = base(); g.fillRect(-w / 2, -h / 2, w, h) }
+      if (c.reino) { g.fillStyle = c.reino === 'espejo' ? '#3f5fae' : '#8c2f45'; g.fillRect(-w / 2, -h / 2, w, 66); g.fillStyle = '#d4af37'; g.fillRect(-w / 2, -h / 2 + 66, w, 5) }
+      const fig = c.tipo === 'buho' || c.tipo === 'oraculo' ? tx[c.tipo].image : null
+      if (fig) { const a = 185; g.drawImage(fig, -a * fig.width / fig.height / 2, -h / 2 + 24, a * fig.width / fig.height, a) }
+      else if (imgIcono[i]) { const t = esquina ? 132 : 104; g.drawImage(imgIcono[i], -t / 2, esquina ? -t + 14 : -h / 2 + 92, t, t) }
+      g.fillStyle = '#33241b'; g.font = `400 ${esquina ? 42 : 39}px "IM Fell DW Pica"`
+      const lineas = []; for (const pal of c.nombre.split(' ')) { const u = lineas.at(-1); if (u && g.measureText(`${u} ${pal}`).width < w - (esquina ? 60 : 22)) lineas[lineas.length - 1] = `${u} ${pal}`; else lineas.push(pal) }
+      const y0 = esquina ? 52 : fig ? 72 : 58; lineas.forEach((l, k) => g.fillText(l, 0, y0 + (k - (lineas.length - 1) / 2) * 39))
+      if (c.precio) {
+        if (p) { g.fillStyle = COLOR[p.de]; g.fillRect(-w / 2, h / 2 - 58, w, 58) }
+        g.fillStyle = p ? '#fff' : '#6b1d2f'; g.font = '700 38px "Alegreya Sans"'; g.fillText(p ? estado.jugadores[p.de].nombre.slice(0, 13) : `${c.precio}`, 0, h / 2 - 28)
+      }
+      g.restore()
+    })
+    texTab.needsUpdate = true
+  }
+  const cara = pieza(esc, new T.PlaneGeometry(13, 13), new T.MeshStandardMaterial({ map: texTab, roughness: 0.8 }), 0, 0.01, 0); cara.rotation.x = -Math.PI / 2; cara.castShadow = false
+
+  // Paisaje central con río
+  const agua = new T.ShaderMaterial({ uniforms: { t: { value: 0 } }, vertexShader: 'varying vec2 v; void main(){ v = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+    fragmentShader: `varying vec2 v; uniform float t;
+      float h(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
+      float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h(i), h(i+vec2(1,0)), f.x), mix(h(i+vec2(0,1)), h(i+vec2(1,1)), f.x), f.y); }
+      void main(){ vec2 p = v * 2.6; float a = n(p + vec2(t*.25, t*.5)) * .6 + n(p * 2.3 - vec2(t*.4, -t*.3)) * .4;
+        vec3 c = mix(vec3(.10,.22,.42), vec3(.32,.55,.70), a); float b = n(p * vec2(3., 7.) + vec2(t*.7, -t*.5)); c += vec3(1.,.86,.66) * smoothstep(.62, 1., a * .55 + b * .5) * .75; gl_FragColor = vec4(c, 1.); }` })
+  const rio = new T.Mesh(new T.PlaneGeometry(8, 8), agua); rio.rotation.x = -Math.PI / 2; rio.position.y = 0.025; esc.add(rio)
+  const tierra = pieza(esc, new T.PlaneGeometry(8, 8), new T.MeshStandardMaterial({ map: tx.terreno, transparent: true, roughness: 1 }), 0, 0.05, 0); tierra.rotation.x = -Math.PI / 2; tierra.castShadow = false
+  const arbol = (padre, x, z, h, color, redondo) => { pieza(padre, new T.CylinderGeometry(h * 0.05, h * 0.08, h * 0.4, 6), mat('#5b3a26'), x, h * 0.2, z); if (redondo) { pieza(padre, new T.IcosahedronGeometry(h * 0.34, 1), mat(color), x, h * 0.62, z); pieza(padre, new T.IcosahedronGeometry(h * 0.24, 1), mat(color), x + h * 0.2, h * 0.5, z + h * 0.1) } else for (let k = 0; k < 3; k++) pieza(padre, new T.ConeGeometry(h * (0.28 - k * 0.06), h * 0.36, 8), mat(color), x, h * (0.42 + k * 0.2), z) }
+  for (const [x, z, h] of [[-3.6, 0.3, 0.8], [-3.1, 0.9, 0.6], [-3.6, 1.6, 0.9], [-1.5, -3.5, 0.7], [-3.6, -3.5, 0.8], [3.6, -3.5, 0.9], [1.5, -3.5, 0.65], [3.6, 3.4, 0.9], [3, 3.6, 0.6], [-3.5, 3.5, 0.8], [-2.8, 3.6, 0.55]]) arbol(esc, x, z, h, '#4c7146')
+  for (const [n, x] of [['palacio', -2.65], ['palacio-azul', 2.65]]) {
+    const m = pieza(esc, new T.IcosahedronGeometry(1.35, 2), new T.MeshStandardMaterial({ color: '#7f8a5c', roughness: 1, flatShading: true }), x, -0.05, -1.75); m.scale.set(1, 0.28, 0.8)
+    const c = imagen(n, 3.1); c.position.set(x, 0.24, -1.65); esc.add(c)
+  }
+  const arco = (x) => 0.3 + 0.62 * (1 - (x / 1.75) ** 2)
+  const Z = -1.5
+  const forma = new T.Shape(); forma.moveTo(-1.75, 0); for (let k = 0; k <= 24; k++) { const x = -1.75 + k * 3.5 / 24; forma.lineTo(x, arco(x) - 0.06) } forma.lineTo(1.75, 0)
+  for (const [x, r] of [[1.02, 0.26], [0, 0.55], [-1.02, 0.26]]) { forma.lineTo(x + r, 0); forma.absarc(x, 0, r, 0, Math.PI, false) }
+  const piedraMat = mat('#b7a78f')
+  pieza(esc, new T.ExtrudeGeometry(forma, { depth: 0.74, bevelEnabled: false }), piedraMat, 0, 0.03, Z - 0.37)
+  const piedras = Array.from({ length: PIEDRAS }, (_, i) => {
+    const x = -1.575 + i * 0.35, ang = Math.atan(-2 * 0.62 * x / 1.75 ** 2)
+    const m = pieza(esc, new T.BoxGeometry(0.33, 0.09, 0.66), new T.MeshStandardMaterial({ color: '#8f8576', roughness: 0.7 }), x, arco(x) + 0.02, Z); m.rotation.z = ang
+    for (const s of [-1, 1]) { pieza(esc, new T.BoxGeometry(0.07, 0.26, 0.07), piedraMat, x, arco(x) + 0.12, Z + s * 0.37); const b = pieza(esc, new T.BoxGeometry(0.38, 0.06, 0.1), piedraMat, x, arco(x) + 0.27, Z + s * 0.37); b.rotation.z = ang }
+    const l = halo('#ffc94d', 0.95, 0); l.position.set(x, arco(x) + 0.14, Z); esc.add(l)
+    return { m, l, x }
+  })
+  const paseo = ROLES.map((r) => { const s = imagen(r, 0.95); esc.add(s); return s })
+  const bruma = Array.from({ length: 7 }, (_, k) => { const c = nube(k, 2.6 + (k % 3) * 0.5, 0); c.position.set(-1.7 + k * 0.57, 0.55 + (k % 2) * 0.35, Z + 0.55 - (k % 3) * 0.35); esc.add(c); return c })
+
+  // Fichas: figura sobre pedestal de madera con aro dorado
+  const fichas = Object.fromEntries(ROLES.map((r) => {
+    const g = new T.Group(); esc.add(g)
+    const s = new T.Mesh(new T.PlaneGeometry(1.7, 1.7), new T.MeshBasicMaterial({ map: sombra, transparent: true, depthWrite: false })); s.rotation.x = -Math.PI / 2; s.position.y = 0.03; esc.add(s)
+    pieza(g, new T.CylinderGeometry(0.46, 0.54, 0.16, 32), tapa, 0, 0.1, 0); const a = pieza(g, new T.TorusGeometry(0.5, 0.03, 8, 40), mat('#d4af37'), 0, 0.12, 0); a.rotation.x = Math.PI / 2
+    const f = imagen(r, 2.15); f.material.map = tx[r].clone(); f.position.y = 0.17; g.add(f)
+    const aro = new T.Mesh(new T.RingGeometry(0.62, 0.78, 48), new T.MeshBasicMaterial({ color: '#ffe08a', transparent: true, depthWrite: false, side: T.DoubleSide })); aro.rotation.x = -Math.PI / 2; aro.position.y = 0.035; esc.add(aro)
+    return [r, { g, s, f, aro, casilla: null, de: null, a: null, t0: -9 }]
+  }))
+  const lugar = (r, i) => { const [x, z] = centro3D(i), a = giroCasilla(i), d = r === 'princesa' ? -0.46 : 0.46; return new T.Vector3(x + Math.cos(a) * d - Math.sin(a) * 0.35, 0, z + Math.sin(a) * d + Math.cos(a) * 0.35) }
+
+  // Construcciones de los dominios
+  const obras = new T.Group(); esc.add(obras)
+  const construir = (planes) => {
+    obras.clear()
+    for (const [i, p] of Object.entries(planes)) {
+      const [x, z] = centro3D(+i), a = giroCasilla(+i), px = x + Math.sin(a) * 1.32, pz = z - Math.cos(a) * 1.32
+      const b = pieza(obras, new T.CylinderGeometry(0.33, 0.38, 0.1, 28), mat(COLOR[p.de]), px, 0.06, pz); b.name = 'base'
+      if (p.nivel) { const c = imagen(['', 'torreta', 'fortaleza', 'palacio'][p.nivel], [0, 1.25, 1.3, 1.85][p.nivel]); c.position.set(px, 0.1, pz); obras.add(c) }
+      else { pieza(obras, new T.CylinderGeometry(0.025, 0.025, 0.95, 8), mat('#d4af37'), px, 0.55, pz); pieza(obras, new T.BoxGeometry(0.5, 0.3, 0.03), mat(COLOR[p.de]), px + 0.25, 0.85, pz); pieza(obras, new T.SphereGeometry(0.06, 12, 8), mat('#d4af37'), px, 1.05, pz) }
+    }
+  }
+
+  // Dados: el resultado ya está decidido; la trayectoria rueda hasta mostrarlo.
+  const VALOR = [2, 5, 1, 6, 3, 4] // +x −x +y −y +z −z
+  const NORMAL = { 2: [1, 0, 0], 5: [-1, 0, 0], 1: [0, 1, 0], 6: [0, -1, 0], 3: [0, 0, 1], 4: [0, 0, -1] }
+  const TD = 0.92
+  const dadoMat = VALOR.map((v) => new T.MeshStandardMaterial({ roughness: 0.3, map: pintar(128, 128, (g) => { g.fillStyle = '#fffaf0'; g.fillRect(0, 0, 128, 128); g.fillStyle = v === 1 ? '#a81f3c' : '#241a2b'; for (const q of CARAS[v]) { g.beginPath(); g.arc(30 + ((q - 1) % 3) * 34, 30 + Math.floor((q - 1) / 3) * 34, v === 1 ? 17 : 12, 0, 7); g.fill() } }) }))
+  const dados = [0, 1].map((k) => { const m = pieza(esc, new RoundedBoxGeometry(TD, TD, TD, 4, 0.13), dadoMat); m.visible = false; return { m, k, t0: 0, fin: new T.Quaternion(), eje: new T.Vector3(1, 0, 0.3).normalize(), desde: new T.Vector3(), hasta: new T.Vector3() } })
+  const lanzar = (valores) => dados.forEach((d, k) => {
+    d.fin.setFromUnitVectors(new T.Vector3(...NORMAL[valores[k]]), new T.Vector3(0, 1, 0)).premultiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), (Math.random() - 0.5) * 1.1))
+    const az = control.getAzimuthalAngle(); d.desde.set(Math.sin(az) * 9 + (k ? 1.4 : -1.4), 5, Math.cos(az) * 9); d.hasta.set(k ? 0.35 : -1.35, 0, 2.55 + (k ? 0.35 : -0.2))
+    const v = d.hasta.clone().sub(d.desde); d.eje.set(v.z, 0, -v.x).normalize(); d.t0 = reloj() + k * 0.09; d.m.visible = true; d.quieto = false
+  })
+  const BOTES = [[0, 0.3, 5], [0.3, 0.55, 1.7], [0.55, 0.73, 0.75], [0.73, 0.85, 0.25]]
+  const q1 = new T.Quaternion(), m4 = new T.Matrix4()
+  const moverDado = (d, ahora) => {
+    if (!d.m.visible || d.quieto) return
+    const k = limitar((ahora - d.t0) / (calma ? 0.01 : TIEMPO.dados / 1000 - 0.15)), av = 1 - (1 - k) ** 2.3
+    d.m.position.lerpVectors(d.desde, d.hasta, av)
+    let y = 0; for (const [a, b, h] of BOTES) if (k >= a && k < b) { const u = (k - a) / (b - a); y = a === 0 ? h * (1 - u * u) : h * 4 * u * (1 - u) }
+    d.m.quaternion.copy(q1.setFromAxisAngle(d.eje, 17 * (1 - Math.min(1, k / 0.94)) ** 1.7)).multiply(d.fin)
+    const e = m4.makeRotationFromQuaternion(d.m.quaternion).elements; d.m.position.y = 0.06 + y + (TD / 2) * (Math.abs(e[1]) + Math.abs(e[5]) + Math.abs(e[9])) * (k < 1 ? 0.9 : 1); d.quieto = k >= 1
+  }
+
+  /* ── Mundos de las casillas ── */
+  const mundos = {}
+  const crearMundo = (i) => {
+    const M = mundoDe(i), sc = new T.Scene(), g = new T.Group(), anims = []
+    sc.add(domo(M.cielo), g); luces(sc, M.luz)
+    if (!['jardin', 'salida'].includes(TABLERO[i].tipo)) sc.add(estrellas(240))
+    for (let k = 0; k < (movil ? 16 : 26); k++) { const a = k * 2.399, r = 9 + k * 1.5, c = nube(k, 10 + k * 0.7, 0.92, k % 2 ? '#ffffff' : M.cielo[2]); c.position.set(Math.cos(a) * r, -4.6 + (k % 4) * 0.6 + k * 0.1, Math.sin(a) * r - 4); sc.add(c); anims.push((t) => { c.position.x += Math.sin(t * 0.15 + k) * 0.002 }) }
+    pieza(g, new T.CylinderGeometry(5.2, 5, 0.5, 48), new T.MeshStandardMaterial({ color: M.suelo, map: grano, roughness: 0.95 }), 0, -0.25, 0)
+    const roca = new T.ConeGeometry(5, 5.5, 22, 7); const rp = roca.attributes.position; for (let k = 0; k < rp.count; k++) { const f = 1 + 0.16 * Math.sin(rp.getX(k) * 2.7 + rp.getY(k) * 3.1) * Math.cos(rp.getZ(k) * 2.3 + rp.getY(k)); rp.setX(k, rp.getX(k) * f); rp.setZ(k, rp.getZ(k) * f) } roca.computeVertexNormals()
+    const rm = pieza(g, roca, new T.MeshStandardMaterial({ color: '#7d6a62', roughness: 1, flatShading: true }), 0, -3.2, 0); rm.rotation.x = Math.PI
+    const P = (geo, color, x, y, z, padre, brilla) => pieza(padre ?? g, geo, mat(color, brilla), x, y, z)
+    const u = {
+      anim: (f) => anims.push(f),
+      gira: (o, v = 0.6) => anims.push((t) => { o.rotation.y = t * v }),
+      late: (o) => anims.push((t) => { const s = 1 + 0.09 * Math.max(0, Math.sin(t * 7)); o.scale.set(s, 1, s) }),
+      flota: (o, a) => { const y = o.position.y; anims.push((t) => { o.position.y = y + Math.sin(t * 1.7) * a }) },
+      caja: (w, h, d, c, x, y, z) => P(new RoundedBoxGeometry(w, h, d, 2, Math.min(w, h, d) * 0.15), c, x, y, z),
+      cil: (a, b, h, c, x, y, z) => P(new T.CylinderGeometry(a, b, h, 36), c, x, y, z),
+      esf: (r, c, x, y, z, padre, brilla) => P(new T.SphereGeometry(r, 20, 14), c, x, y, z, padre, brilla),
+      toro: (r, g2, c, x, y, z, arcoT = Math.PI * 2) => P(new T.TorusGeometry(r, g2, 12, 60, arcoT), c, x, y, z),
+      img: (n, h, x, y, z) => { const s = imagen(n, h); s.position.set(x, y, z); g.add(s); return s },
+      halo: (c, tam, x, y, z) => { const s = halo(c, tam, 0.75); s.position.set(x, y, z); g.add(s); anims.push((t) => { s.material.opacity = 0.65 + 0.15 * Math.sin(t * 1.6) }); return s },
+      disco: (r, c, x, y, z) => { const m = new T.Mesh(new T.CircleGeometry(r, 48), new T.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.9, side: T.DoubleSide })); m.position.set(x, y, z); g.add(m); u.halo(c, r * 3.6, x, y, z - 0.1); return m },
+      arbol: (x, z, h, c, redondo) => arbol(g, x, z, h, c, redondo),
+      flores: (n) => { const cols = ['#e8788f', '#ffd977', '#ffffff', '#c79be8']; for (let k = 0; k < n; k++) { const a = k * 2.399, r = 1.9 + 3 * Math.sqrt((k + 0.5) / n), x = Math.cos(a) * r, z = Math.sin(a) * r, h = 0.22 + (k % 3) * 0.08; P(new T.CylinderGeometry(0.015, 0.015, h, 5), '#4d7a3d', x, h / 2, z); P(new T.IcosahedronGeometry(0.09, 0), cols[k % 4], x, h, z) } },
+      vela: (x, y, z) => { u.cil(0.06, 0.06, 0.4, '#fff6e0', x, y + 0.2, z); const l = halo('#ffc35c', 0.9, 0.9); l.position.set(x, y + 0.5, z); g.add(l); P(new T.SphereGeometry(0.05, 8, 8), '#ffe08a', x, y + 0.47, z, g, true); anims.push((t) => { const s = 0.85 + 0.12 * Math.sin(t * 9 + x * 9); l.scale.set(s, s, 1) }) },
+      mesa: (x, z, mantel) => { u.cil(1.25, 1.35, 0.1, mantel, x, 1.05, z); u.cil(1.25, 1.42, 0.75, mantel, x, 0.66, z); for (const s of [-1, 1]) { u.cil(0.32, 0.26, 0.05, '#ffffff', x + s * 0.72, 1.13, z); u.esf(0.13, '#d9584f', x + s * 0.72, 1.24, z) } for (const s of [-0.22, 0, 0.22]) u.vela(x + s, 1.1 + (s ? 0 : 0.12), z - 0.1) },
+      vidrio: (a, b, h, x, y, z) => { const m = new T.Mesh(new T.CylinderGeometry(a, b, h, 36, 1, true), new T.MeshStandardMaterial({ color: '#dcefff', transparent: true, opacity: 0.32, roughness: 0.05, side: T.DoubleSide, depthWrite: false })); m.position.set(x, y, z); g.add(m) },
+      foco: (x, c) => { const m = new T.Mesh(new T.ConeGeometry(1.1, 6, 32, 1, true), new T.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.2, blending: T.AdditiveBlending, side: T.DoubleSide, depthWrite: false })); m.position.set(x, 3.3, -0.9); g.add(m); anims.push((t) => { m.rotation.z = Math.sin(t * 0.8 + x) * 0.18 }) },
+      ajedrez: (r) => { const t = pintar(256, 256, (c) => { for (let a = 0; a < 8; a++) for (let b = 0; b < 8; b++) { c.fillStyle = (a + b) % 2 ? '#f6ead0' : '#a34b5e'; c.fillRect(a * 32, b * 32, 32, 32) } }); const m = pieza(g, new T.CircleGeometry(r * 1.2, 48), new T.MeshStandardMaterial({ map: t, roughness: 0.25 }), 0, 0.02, 0); m.rotation.x = -Math.PI / 2 },
+      niebla: (n) => { for (let k = 0; k < n; k++) { const c = nube(k, 5 + (k % 3), 0.62, '#dfe4f2'), x0 = -5 + k * 1.25; c.position.set(x0, 0.7 + (k % 4) * 0.75, -2 + (k % 3) * 1.5); g.add(c); anims.push((t) => { c.position.x = x0 + Math.sin(t * 0.25 + k) * 0.9 }) } },
+      remolino: (r, x, y, z) => { const m = new T.Mesh(new T.CircleGeometry(r, 64), new T.ShaderMaterial({ side: T.DoubleSide, uniforms: { t: { value: 0 } }, vertexShader: 'varying vec2 v; void main(){ v = uv - .5; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'varying vec2 v; uniform float t; void main(){ float r = length(v) * 2., a = atan(v.y, v.x); float s = .5 + .5 * sin(a * 3. + r * 11. - t * 2.4); vec3 c = mix(vec3(.16,.08,.42), vec3(.45,.92,1.), s * r); c += vec3(1.,.92,.75) * pow(1. - r, 3.); gl_FragColor = vec4(c, 1.); }' })); m.position.set(x, y, z); g.add(m); anims.push((t) => { m.material.uniforms.t.value = t }) },
+      pantalla: (w, h, x, y, z) => { const t = pintar(512, 288, (c) => { const r = c.createLinearGradient(0, 0, 0, 288); r.addColorStop(0, '#38427e'); r.addColorStop(1, '#ffb48a'); c.fillStyle = r; c.fillRect(0, 0, 512, 288); c.fillStyle = '#fff3cc'; c.beginPath(); c.arc(256, 170, 46, 0, 7); c.fill(); c.fillStyle = '#2b1c3f'; c.beginPath(); c.moveTo(0, 288); c.quadraticCurveTo(120, 180, 250, 236); c.quadraticCurveTo(390, 170, 512, 288); c.fill(); for (const [n, px] of [['princesa', 206], ['principe', 252]]) { const im = tx[n].image; c.drawImage(im, px, 140, 100 * im.width / im.height, 100) } }); const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: t })); m.position.set(x, y, z); g.add(m); u.halo('#8fb0ff', 8, x, y, z - 0.4) },
+      simbolos: (lista, n, color) => { for (let k = 0; k < n; k++) { const s = new T.Sprite(new T.SpriteMaterial({ map: texSimbolo(lista[k % lista.length], color), transparent: true, depthWrite: false })), a0 = k * 2.399, r = 2.4 + (k % 4) * 0.75, y0 = 1.4 + ((k * 0.73) % 3.6), e = 0.42 + (k % 3) * 0.14; s.scale.set(e, e, 1); g.add(s); const f = (t) => s.position.set(Math.cos(a0 + t * 0.16) * r, y0 + Math.sin(t * 0.9 + k) * 0.25, Math.sin(a0 + t * 0.16) * r * 0.7 - 0.4); f(0); anims.push(f) } },
+    }
+    M.hacer(u)
+    const n = 60, pp = new Float32Array(n * 3); for (let k = 0; k < n; k++) pp.set([(Math.random() - 0.5) * 10, Math.random() * 6, (Math.random() - 0.5) * 8], k * 3)
+    const pg = new T.BufferGeometry(); pg.setAttribute('position', new T.BufferAttribute(pp, 3)); const pts = new T.Points(pg, new T.PointsMaterial({ map: brillo, color: M.luz, size: 0.2, transparent: true, depthWrite: false, blending: T.AdditiveBlending })); g.add(pts)
+    anims.push((t, dt) => { for (let k = 0; k < n; k++) { pp[k * 3 + 1] = (pp[k * 3 + 1] + dt * (0.15 + (k % 5) * 0.05)) % 6; pp[k * 3] += Math.sin(t + k) * dt * 0.15 } pg.attributes.position.needsUpdate = true })
+    const gente = Object.fromEntries(ROLES.map((r) => { const s = imagen(r, 2.5), so = new T.Mesh(new T.PlaneGeometry(1.9, 1.2), new T.MeshBasicMaterial({ map: sombra, transparent: true, depthWrite: false })); so.rotation.x = -Math.PI / 2; g.add(s, so); return [r, { s, so }] }))
+    return { sc, anims, vestir(rol) {
+      const ambos = TABLERO[i].tipo === 'plan'
+      for (const r of ROLES) { const { s, so } = gente[r], lado = r === 'princesa' ? -1 : 1, d = M.juntos ?? 2.25; s.visible = so.visible = ambos || r === rol; s.position.set(lado * d, 0.03, 1.5); so.position.set(lado * d, 0.04, 1.5) }
+    } }
+  }
+
+  /* ── Cámara y ciclo ── */
+  const t00 = performance.now()
+  const reloj = () => (performance.now() - t00) / 1000
+  let calma = false, activo = null, vertical = false, meta = null, props = null, tiradaVista, planesVistos = '', nombresVistos = '', cuadro = 0, previo = 0, seguir = false, fuerza = 3
+  const casa = () => {
+    const d = vertical ? limitar(14.3 / camara.aspect, 20, 40) : limitar(32 / camara.aspect, 18.5, 26), az = vertical ? 0.04 : 0.5, el = vertical ? 1.02 : 0.56
+    return { p: new T.Vector3(Math.sin(az) * Math.cos(el) * d, Math.sin(el) * d, Math.cos(az) * Math.cos(el) * d), o: new T.Vector3(0, 0, vertical ? 0.4 : 0) }
+  }
+  const irA = (m, f = 3) => { meta = m; fuerza = f; control.enabled = false }
+  const vistaMundo = () => ({ p: new T.Vector3(0, 3.6, vertical ? 14.5 : 11.5), o: new T.Vector3(0, 2, 0) })
+  const encuadrar = () => {
+    const w = lienzo.clientWidth, h = lienzo.clientHeight; if (!w || !h) return
+    vertical = w < h; camara.aspect = w / h; camara.fov = vertical ? 52 : 46
+    render.setSize(w, h, false)
+    // Deja libre el lado donde aparece la carta.
+    if (activo) camara.setViewOffset(w, h, vertical ? 0 : w * 0.17, vertical ? h * 0.2 : 0, w, h)
+    else camara.setViewOffset(w, h, vertical ? 0 : w * 0.03, vertical ? h * 0.03 : h * 0.045, w, h)
+    camara.updateProjectionMatrix()
+  }
+  const colocar = (m) => { camara.position.copy(m.p); control.target.copy(m.o); control.update() }
+  const observador = new ResizeObserver(() => { const antes = vertical; encuadrar(); if (antes !== vertical) irA(activo ? vistaMundo() : casa()) }); observador.observe(lienzo)
+  encuadrar(); colocar({ p: new T.Vector3(-14, 26, 44), o: new T.Vector3(0, 6, 0) })
+
+  const v = new T.Vector3()
+  const ciclo = () => {
+    cuadro = requestAnimationFrame(ciclo)
+    const t = reloj(), dt = Math.min(0.05, t - previo); previo = t
+    if (seguir && !activo && props?.moviendo) {
+      const enDados = t - dados[0].t0 < TIEMPO.dados / 1000, f = fichas[props.estado.tirada.por]
+      v.copy(enDados ? dados[0].hasta : f.g.position).setY(0.6)
+      const c = casa(), dir = c.p.sub(c.o).multiplyScalar(vertical ? 0.55 : 0.66); meta = { p: v.clone().add(dir), o: v.clone() }; fuerza = 2.4
+    }
+    if (meta) {
+      const k = calma ? 1 : 1 - Math.exp(-dt * fuerza); camara.position.lerp(meta.p, k); control.target.lerp(meta.o, k)
+      if (camara.position.distanceTo(meta.p) < 0.06 && !(seguir && props?.moviendo)) { meta = null; control.enabled = true }
+    }
+    control.update(calma ? 0 : dt)
+    if (activo) { if (!calma) activo.anims.forEach((f) => f(t, dt)); render.render(activo.sc, camara); return }
+    if (!calma) { mar.rotation.y = t * 0.006; agua.uniforms.t.value = t }
+    dados.forEach((d) => moverDado(d, t))
+    for (const r of ROLES) {
+      const f = fichas[r]; if (!f.a) continue
+      const k = calma ? 1 : limitar((t - f.t0) / (TIEMPO.paso / 1000 - 0.05)), tras = t - f.t0 - TIEMPO.paso / 1000 + 0.05
+      f.g.position.lerpVectors(f.de, f.a, suave(k)); const alto = Math.sin(Math.PI * k) * f.salto; f.g.position.y = alto
+      const turno = props?.estado.turno === r && props.estado.fase === 'juego'
+      let e = 1; if (!calma) e = k < 1 ? 1 + 0.1 * Math.sin(Math.PI * k) : 1 - 0.16 * Math.exp(-tras * 9) * Math.cos(tras * 22) + (turno ? 0.018 * Math.sin(t * 2.6) : 0)
+      f.f.scale.set(f.f.userData.base[0] * (2 - e), f.f.userData.base[1] * e, 1)
+      f.s.position.set(f.g.position.x, 0.03, f.g.position.z); f.s.material.opacity = 0.9 - alto * 0.45; f.s.scale.setScalar(1 + alto * 0.25)
+      f.aro.visible = turno && k >= 1; f.aro.position.set(f.g.position.x, 0.035, f.g.position.z); f.aro.material.opacity = 0.65 + 0.3 * Math.sin(t * 3.4); f.aro.scale.setScalar(1 + 0.05 * Math.sin(t * 3.4))
+    }
+    bruma.forEach((c, k) => { c.position.x = -1.7 + k * 0.57 + (calma ? 0 : Math.sin(t * 0.4 + k * 1.7) * 0.25) })
+    render.render(esc, camara)
+  }
+
+  // Un toque corto elige casilla; arrastrar gira el tablero.
+  let abajo = null
+  const alBajar = (e) => { abajo = e.isPrimary ? [e.clientX, e.clientY, performance.now()] : null; if (meta && !props?.moviendo) { meta = null; control.enabled = true } }
+  const rayo = new T.Raycaster(), plano = new T.Plane(new T.Vector3(0, 1, 0), 0)
+  const alSubir = (e) => {
+    if (!abajo || activo || props?.moviendo || Math.hypot(e.clientX - abajo[0], e.clientY - abajo[1]) > 9 || performance.now() - abajo[2] > 600) return
+    const b = lienzo.getBoundingClientRect(); rayo.setFromCamera(new T.Vector2((e.clientX - b.left) / b.width * 2 - 1, 1 - (e.clientY - b.top) / b.height * 2), camara)
+    if (rayo.ray.intersectPlane(plano, v)) { const i = casillaEn(v.x, v.z); if (i >= 0) alTocar(i) }
+  }
+  const alPerder = (e) => { e.preventDefault(); alFallar() }
+  lienzo.addEventListener('pointerdown', alBajar, true); lienzo.addEventListener('pointerup', alSubir); lienzo.addEventListener('webglcontextlost', alPerder)
+  ciclo()
+
+  return {
+    empezar: () => irA(casa(), 1.5),
+    centrar: () => irA(activo ? vistaMundo() : casa(), 4),
+    actualizar(p) {
+      const primera = !props; props = p; calma = p.calma
+      const { estado, pos, moviendo } = p
+      const nombres = ROLES.map((r) => estado.jugadores[r].nombre).join('|'), planes = JSON.stringify(estado.planes)
+      if (planes !== planesVistos || nombres !== nombresVistos) { planesVistos = planes; nombresVistos = nombres; pintarCasillas(estado); construir(estado.planes) }
+      const id = estado.tirada?.id
+      if (id !== tiradaVista) { tiradaVista = id; if (id) { lanzar(estado.tirada.dados); if (primera) dados.forEach((d) => { d.t0 = -99 }) } else dados.forEach((d) => { d.m.visible = false }) }
+      for (const r of ROLES) {
+        const f = fichas[r]; if (f.casilla === pos[r]) continue
+        const a = lugar(r, pos[r]), nueva = f.casilla == null; f.de = nueva ? a : f.g.position.clone().setY(0); f.a = a; f.t0 = nueva ? -9 : reloj(); f.salto = nueva ? 0 : 1.15; f.casilla = pos[r]
+        // La figura mira hacia donde avanza en pantalla.
+        const dx = a.clone().project(camara).x - f.de.clone().project(camara).x; if (Math.abs(dx) > 0.01) { const m = f.f.material.map, der = r === 'princesa' ? dx > 0 : dx < 0; m.repeat.x = der ? -1 : 1; m.offset.x = der ? 1 : 0 }
+      }
+      const n = Math.min(PIEDRAS, estado.piedras), luz = new Set(ORDEN.slice(0, n))
+      piedras.forEach(({ m, l }, k) => { const on = luz.has(k); m.material.color.set(on ? '#ffd76a' : '#8f8576'); m.material.emissive.set(on ? '#d99a1e' : '#000000'); l.material.opacity = on ? 0.6 : 0 })
+      const pa = Math.ceil(n / 2), pb = Math.floor(n / 2), xs = n >= PIEDRAS ? [-0.24, 0.24] : [-1.75 + pa * 0.3, 1.75 - pb * 0.3]
+      paseo.forEach((s, k) => s.position.set(xs[k], arco(xs[k]) + 0.05, Z)); bruma.forEach((c) => { c.material.opacity = 0.72 * (1 - n / PIEDRAS); c.visible = n < PIEDRAS })
+      if (moviendo !== seguir) { seguir = moviendo; if (moviendo) control.enabled = false; else if (!activo) irA(casa(), 2.2) }
+      const quiere = p.mundo == null ? null : p.mundo
+      if ((activo?.i ?? null) !== quiere) {
+        activo = quiere == null ? null : (mundos[quiere] ??= Object.assign(crearMundo(quiere), { i: quiere }))
+        encuadrar(); Object.assign(control, activo ? { minDistance: 6, maxDistance: 18, maxPolarAngle: 1.6 } : { minDistance: 8, maxDistance: 46, maxPolarAngle: 1.45 })
+        if (activo) { const m = vistaMundo(); colocar({ p: m.p.clone().multiplyScalar(1.45).setX(3), o: m.o }); irA(m, 1.8) } else { const c = casa(); colocar({ p: c.p.clone().multiplyScalar(1.3), o: c.o }); irA(c, 1.8) }
+      }
+      activo?.vestir(p.rolMundo)
+    },
+    destruir() {
+      cancelAnimationFrame(cuadro); observador.disconnect(); control.dispose()
+      lienzo.removeEventListener('pointerdown', alBajar, true); lienzo.removeEventListener('pointerup', alSubir); lienzo.removeEventListener('webglcontextlost', alPerder)
+      for (const s of [esc, ...Object.values(mundos).map((m) => m.sc)]) s.traverse((o) => { o.geometry?.dispose(); for (const m of [o.material].flat()) if (m) { m.map?.dispose(); m.dispose() } })
+      render.dispose()
+    },
+  }
+}
+
+function Mundo3D({ alTocar, alListo, alFallar, motorRef, ...props }) {
+  const lienzo = useRef(null)
+  const iconos = useRef(null)
+  const ultimo = useRef(null)
+  const tocar = useRef(alTocar)
+  ultimo.current = props
+  tocar.current = alTocar
+  useEffect(() => {
+    let vivo = true, motor
+    const svgs = [...iconos.current.children].map((s) => s.outerHTML)
+    crearMotor(lienzo.current, { iconos: svgs, alTocar: (i) => tocar.current(i), alFallar: () => vivo && alFallar() }).then((m) => {
+      if (!vivo) return m.destruir()
+      motor = motorRef.current = m; m.actualizar(ultimo.current); alListo()
+    }).catch((e) => { console.error('Tablero 3D no disponible:', e); if (vivo) alFallar() })
+    return () => { vivo = false; motorRef.current = null; motor?.destruir() }
+  }, [])
+  useEffect(() => { motorRef.current?.actualizar(props) })
+  return <>
+    <canvas ref={lienzo} className="fixed inset-0 size-full touch-none outline-none" aria-label="Tablero en tres dimensiones. Arrastra para girarlo, acerca con dos dedos y toca una casilla para visitarla." />
+    <div ref={iconos} hidden>{TABLERO.map((c, i) => <c.icono key={i} width={128} height={128} color={c.reino === 'espejo' ? '#2f4a8a' : '#6b1d2f'} strokeWidth={1.5} />)}</div>
+  </>
+}
+
+/* ───────────────────────── 7) PANTALLAS ───────────────────────── */
 
 const ACCION = {
   comprar: 'decide si toma este dominio', mejorar: 'decide si construye', renta: 'elige cómo pagar', 'favor-pedir': 'piensa un Favor Real', 'favor-aceptar': 'decide si concede el favor',
   carta: 'tiene una carta abierta', torre: 'busca salir de la niebla', hechizo: 'enfrenta el hechizo', portal: 'mira a través del portal', jardin: 'descansa en el jardín',
 }
 
-function Evento({ estado, puedo, ocupado, enviar, alCerrar }) {
+function Evento({ lado, estado, puedo, ocupado, enviar, alCerrar }) {
   const p = estado.pendiente
   const yo = estado.jugadores[p.actor]
   const pareja = estado.jugadores[otro(p.actor)]
@@ -781,9 +1236,9 @@ function Evento({ estado, puedo, ocupado, enviar, alCerrar }) {
   }
 
   return (
-    <Ventana carta titulo={p.tipo.startsWith('favor') ? 'Favor Real' : c.nombre} alCerrar={alCerrar} cerrar="Ver el tablero">
+    <Ventana carta lado={lado} titulo={p.tipo.startsWith('favor') ? 'Favor Real' : c.nombre} alCerrar={alCerrar} cerrar="Ver el tablero">
       <div className="mb-3 flex items-center gap-3 pr-10">
-        <span className="grid size-14 shrink-0 place-items-center rounded-full bg-vino text-[#f3d77f] shadow-md ring-2 ring-oro ring-offset-2 ring-offset-pergamino"><I size={27} strokeWidth={1.7} aria-hidden="true" /></span>
+        {!lado && p.tipo === 'carta' ? <img src={`/figuras/${p.mazo}.webp`} alt="" className="h-20 shrink-0" /> : <span className="grid size-14 shrink-0 place-items-center rounded-full bg-vino text-[#f3d77f] shadow-md ring-2 ring-oro ring-offset-2 ring-offset-pergamino"><I size={27} strokeWidth={1.7} aria-hidden="true" /></span>}
         <div><Titulo>{p.tipo.startsWith('favor') ? 'Favor Real' : c.nombre}</Titulo><p className="text-base">Turno de {yo.nombre}</p></div>
       </div>
       <div className="text-lg leading-snug">{cuerpo}</div>
@@ -793,13 +1248,13 @@ function Evento({ estado, puedo, ocupado, enviar, alCerrar }) {
   )
 }
 
-function DetalleCasilla({ estado, i, rol, enviar, ocupado, alCerrar }) {
+function DetalleCasilla({ lado, estado, i, rol, enviar, ocupado, alCerrar }) {
   const c = TABLERO[i]
   const p = estado.planes[i]
   const costo = c.precio && costoMejora(i)
   const mio = p && p.de === rol && estado.turno === rol && !estado.pendiente && estado.fase === 'juego'
   return (
-    <Ventana titulo={c.nombre} alCerrar={alCerrar}>
+    <Ventana lado={lado} titulo={c.nombre} alCerrar={alCerrar}>
       <Titulo className="pr-10">{c.nombre}</Titulo>
       {!c.precio ? <p className="mt-2 text-lg">{c.texto}</p> : <>
         <p className="mt-1">{REINOS[c.reino]} · {p ? `gobierna ${estado.jugadores[p.de].nombre}` : `libre por ${c.precio} ✨`}</p>
@@ -846,6 +1301,7 @@ function Libro({ estado, rol, enviar, alCerrar }) {
             <li key={p.id}><label className="flex min-h-11 cursor-pointer items-center gap-3 py-2 leading-snug"><input type="checkbox" checked={p.cumplida} onChange={() => enviar({ tipo: 'PROMESA', por: rol, id: p.id })} className="size-5 shrink-0 accent-vino" />
               <span className={`min-w-0 wrap-anywhere ${p.cumplida ? 'line-through opacity-65' : ''}`}>{p.texto}{p.da !== 'ambos' && <span className="block text-base text-[#6a5647]">De {n(p.da)} para {n(p.recibe)}</span>}</span></label></li>
           ))}</ul></section>) })}
+      {estado.diario.length > 0 && <details className="mt-5"><summary className="cursor-pointer py-2 font-cuento text-xl">Crónica de la partida</summary><ul className="space-y-1.5 leading-snug">{estado.diario.map((d) => <li key={d.id} className="wrap-anywhere">{d.texto}</li>)}</ul></details>}
       <div className="mt-6 flex flex-wrap gap-2">
         <Boton icono={Copy} className="flex-1" onClick={() => copiar(texto)}>Copiar para WhatsApp</Boton>
         {navigator.share && <Boton estilo="claro" icono={Share2} onClick={() => navigator.share({ text: texto }).catch(() => {})}>Compartir</Boton>}
@@ -877,7 +1333,7 @@ function NuestrasCartas({ estado, rol, enviar, ocupado, alCerrar }) {
   )
 }
 
-function Ajustes({ juego, silencio, setSilencio, animar, setAnimar, alCerrar }) {
+function Ajustes({ juego, silencio, setSilencio, animar, setAnimar, plano, setPlano, falla, alCerrar }) {
   const { sala, salir, setError } = juego
   const [aviso, setAviso] = useState('')
   return (
@@ -886,6 +1342,8 @@ function Ajustes({ juego, silencio, setSilencio, animar, setAnimar, alCerrar }) 
       <div className="mt-4 space-y-3">
         <Boton estilo="claro" className="w-full" icono={silencio ? VolumeX : Volume2} onClick={() => setSilencio(!silencio)}>{silencio ? 'Activar sonido' : 'Silenciar'}</Boton>
         <Boton estilo="claro" className="w-full" icono={Sparkles} onClick={() => setAnimar(!animar)}>{animar ? 'Quitar animaciones' : 'Activar animaciones'}</Boton>
+        <Boton estilo="claro" className="w-full" icono={MapIcon} onClick={() => { setPlano(!plano); alCerrar() }}>{plano ? 'Usar tablero 3D' : 'Usar tablero plano'}</Boton>
+        {falla && <p className="text-base">Este dispositivo no pudo abrir el tablero 3D, así que usamos el plano.</p>}
         {sala.modo === 'linea' && <>
           <p className="rounded-lg bg-[#d4af3730] p-3 text-center text-lg">Código de sala: <b className="tracking-widest">{sala.codigo}</b></p>
           <div><Boton estilo="claro" className="w-full" icono={Users} onClick={async () => { try { await rpc('liberar_lugar', { p_codigo: sala.codigo, p_token: sala.token }); setAviso('Listo: tu pareja ya puede entrar otra vez con el código.') } catch (e) { setError(e.message); setAviso(e.message) } }}>Dejar entrar de nuevo a mi pareja</Boton>
@@ -916,20 +1374,66 @@ function useTirada(estado) {
     setPos({ ...metas, [t.por]: t.desde })
     setVueltas((v) => v + 1)
     sonar('dados')
-    for (let k = 1; k <= pasos; k++) relojes.push(setTimeout(() => { setPos((p) => ({ ...p, [t.por]: (t.desde + k) % TABLERO.length })); sonar('paso') }, lento * (950 + k * 250)))
-    relojes.push(setTimeout(() => setHecha(t.id), lento * (950 + pasos * 250 + 400)))
+    for (let k = 1; k <= pasos; k++) relojes.push(setTimeout(() => { setPos((p) => ({ ...p, [t.por]: (t.desde + k) % TABLERO.length })); sonar('paso') }, lento * (TIEMPO.dados + (k - 1) * TIEMPO.paso)))
+    relojes.push(setTimeout(() => setHecha(t.id), lento * (TIEMPO.dados + pasos * TIEMPO.paso + TIEMPO.llegar)))
     return () => relojes.forEach(clearTimeout)
   }, [t?.id])
   return { pos, vueltas, moviendo: Boolean(t) && t.id !== hecha }
 }
 
+const CORTINA = [[-8, 62, 95, -1], [38, 70, 100, 1], [-15, 20, 90, -1], [45, 25, 95, 1], [10, 45, 105, -1], [20, 5, 90, 1], [-20, 85, 100, -1], [50, 90, 95, 1], [5, -12, 90, -1], [48, -10, 90, 1]]
+function Cortina({ cerrada, children }) {
+  return (
+    <div className={`cortina ${cerrada ? 'cerrada' : ''}`} aria-hidden={!children}>
+      <i />{CORTINA.map(([x, y, w, s], k) => <img key={k} src={`/figuras/nube${1 + (k % 3)}.webp`} alt="" style={{ left: `${x}%`, top: `${y}%`, width: `max(${w}vw, ${w * 0.9}vh)`, '--x': `${s * 110}vw` }} />)}
+      {cerrada && children}
+    </div>
+  )
+}
+
+function Chat({ estado, rol, enviar, ocupado, alCerrar }) {
+  const [t, setT] = useState('')
+  const fin = useRef(null)
+  const lista = estado.chat ?? []
+  useEffect(() => { fin.current?.scrollIntoView({ block: 'end' }) }, [lista.length])
+  return (
+    <Ventana titulo="Chat del Reino" alCerrar={alCerrar}>
+      <Titulo className="pr-10">Chat del Reino</Titulo>
+      <div className="mt-3 h-[min(46dvh,380px)] overflow-y-auto rounded-lg bg-black/5 p-3">
+        {!lista.length && <p className="text-center">Todavía no hay mensajes. Escribe el primero.</p>}
+        <ul className="space-y-2">{lista.map((m) => <li key={m.id} className={`flex ${m.de === rol ? 'justify-end' : ''}`}><span className={`max-w-[82%] rounded-2xl px-3.5 py-2 leading-snug wrap-anywhere ${m.de === rol ? 'bg-vino text-pergamino' : 'border border-[#a88422]/50 bg-white/75'}`}><span className="sr-only">{estado.jugadores[m.de].nombre}: </span>{m.texto}</span></li>)}</ul>
+        <span ref={fin} />
+      </div>
+      <form className="mt-3 flex gap-2" onSubmit={async (e) => { e.preventDefault(); if (t.trim() && await enviar({ tipo: 'CHAT', por: rol, texto: t })) setT('') }}>
+        <input aria-label="Mensaje" className={CAMPO} maxLength={160} value={t} onChange={(e) => setT(e.target.value)} placeholder="Escribe un mensaje" />
+        <Boton type="submit" disabled={!t.trim() || ocupado}>Enviar</Boton>
+      </form>
+    </Ventana>
+  )
+}
+
+const Madera = ({ icono: I, children, aviso, principal, className = '', ...p }) => (
+  <button type="button" {...p} className={`madera ${principal ? 'principal' : ''} relative flex min-h-13 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-2 py-1.5 text-[.95rem] font-bold leading-none transition sm:flex-row sm:gap-2.5 sm:px-5 sm:text-lg ${className}`}>
+    <I size={23} className="shrink-0" aria-hidden="true" /><span className="whitespace-nowrap">{children}</span>
+    {aviso > 0 && <span className="absolute -right-1 -top-2 grid min-w-6 place-items-center rounded-full bg-[#f3d77f] px-1 py-0.5 text-sm font-bold text-tinta">{aviso}</span>}
+  </button>
+)
+
 function Partida({ juego, silencio, setSilencio, animar, setAnimar }) {
   const { sala, estado, enviar, enviando, parejaEnLinea, conectado, error } = juego
   const enLinea = sala.modo === 'linea'
   const { pos, vueltas, moviendo } = useTirada(estado)
-  const [ventana, setVentana] = useState(null) // 'libro' | 'cartas' | 'ajustes' | número de casilla
+  const [ventana, setVentana] = useState(null) // 'libro' | 'cartas' | 'chat' | 'ajustes' | número de casilla
   const [oculta, setOculta] = useState(null)
   const [fiesta, setFiesta] = useState(false)
+  const [plano, setPlano] = useState(() => leer('dosreinos:plano', false))
+  const [falla, setFalla] = useState(false)
+  const [listo, setListo] = useState(false)
+  const [escena, setEscena] = useState(null)
+  const [cortina, setCortina] = useState(true)
+  const [leidos, setLeidos] = useState(() => leer('dosreinos:leido', null))
+  const motor = useRef(null)
+  const es3D = !plano && !falla
   const P = estado.pendiente
   const rol = enLinea ? sala.rol : P?.actor ?? estado.turno
   const miTurno = estado.fase === 'juego' && !P && estado.turno === rol
@@ -948,60 +1452,98 @@ function Partida({ juego, silencio, setSilencio, animar, setAnimar }) {
     else if (estado.piedras > a.piedras) sonar('piedra')
     else if (estado.pendiente && estado.pendiente.id !== a.pendiente?.id) sonar('carta')
     else if (enLinea && estado.turno === rol && a.turno !== rol) sonar('turno')
+    else if ((estado.chat?.length ?? 0) && estado.chat.at(-1).id !== a.chat?.at(-1)?.id && estado.chat.at(-1).de !== rol) sonar('moneda')
     else if (ROLES.some((r) => estado.jugadores[r].polvo !== a.jugadores[r].polvo)) sonar('moneda')
   }, [estado, moviendo])
+
+  // Chat: los mensajes se dan por leídos mientras la ventana está abierta.
+  const chat = estado.chat ?? []
+  useEffect(() => { if (ventana === 'chat' && chat.length) { setLeidos(chat.at(-1).id); guardar('dosreinos:leido', chat.at(-1).id) } }, [ventana, chat.length, chat.at(-1)?.id])
+  const sinLeer = chat.slice(chat.findIndex((m) => m.id === leidos) + 1).filter((m) => m.de !== rol).length
+
+  // Cada casilla abre su mundo: las nubes cubren la vista, cambia la escena y se vuelven a abrir.
+  const quiereCarta = Boolean(P) && !moviendo && !fiesta && oculta !== P.id && ventana == null && estado.fase === 'juego'
+  const destino = typeof ventana === 'number' ? ventana : quiereCarta ? P.casilla ?? estado.jugadores[P.actor].pos : null
+  useEffect(() => {
+    if (!es3D) { setEscena(destino); setCortina(false); return }
+    if (!listo) { setCortina(true); return }
+    if (destino === escena) { setCortina(false); return }
+    setCortina(true); sonar('viento')
+    const t = setTimeout(() => setEscena(destino), calmado() ? 0 : 750)
+    return () => clearTimeout(t)
+  }, [es3D, listo, destino, escena])
+  useEffect(() => { if (listo) motor.current?.empezar() }, [listo])
+  useEffect(() => { if (!es3D) setListo(false) }, [es3D])
 
   if (estado.fase === 'final' && !moviendo && !fiesta) return <Final juego={juego} />
 
   const tirar = () => { despertarAudio(); enviar({ tipo: 'TIRAR', por: rol, turno: estado.turnos }) }
-  const verCarta = P && !moviendo && !fiesta && oculta !== P.id && ventana == null
+  const cambiarPlano = (v) => { setPlano(v); guardar('dosreinos:plano', v); setFalla(false) }
+  const enMundo = es3D && escena != null
+  const llego = destino === escena
   const mensaje = moviendo ? `${n(estado.tirada.por)} avanza ${estado.tirada.dados[0] + estado.tirada.dados[1]} casillas…`
-    : P ? `${n(P.actor)} ${ACCION[P.tipo]}` : miTurno ? (enLinea ? 'Es tu turno' : `Turno de ${n(estado.turno)}`) : `Turno de ${n(estado.turno)}`
+    : P ? `${n(P.actor)} ${ACCION[P.tipo]}` : miTurno && enLinea ? 'Es tu turno' : `Turno de ${n(estado.turno)}`
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-[1500px] flex-col gap-3 p-2 pb-24 sm:p-4 lg:grid lg:grid-cols-[minmax(0,calc(100dvh-32px))_minmax(320px,1fr)] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-6 lg:pb-4">
-      <header className="flex items-center gap-1 lg:col-start-2 lg:row-start-1">
-        <h1 className="min-w-0 flex-1 truncate pl-1 font-cuento text-[1.3rem] text-[#f3d77f] lg:text-3xl">Dos Reinos, Un Destino</h1>
-        {enLinea && <span title={conectado ? 'Conectado' : 'Reconectando'} className="grid size-9 place-items-center">{conectado ? <Wifi size={19} className="text-emerald-300" aria-label="Conectado" /> : <WifiOff size={19} className="text-rosa" aria-label="Reconectando" />}</span>}
-        <Icono icono={PenLine} etiqueta="Nuestras cartas" onClick={() => setVentana('cartas')} />
-        <Icono icono={Settings} etiqueta="Ajustes y sonido" onClick={() => setVentana('ajustes')} />
-      </header>
+    <div className="min-h-dvh">
+      {es3D ? <Mundo3D motorRef={motor} estado={estado} pos={pos} moviendo={moviendo} mundo={escena} rolMundo={P?.actor ?? estado.turno} calma={!animar} alListo={() => setListo(true)} alFallar={() => { setFalla(true); setListo(false) }} alTocar={(i) => setVentana((v) => v ?? i)} />
+        : <div className="grid min-h-dvh place-items-center px-2 pb-28 pt-44 lg:pb-24 lg:pt-4"><div className="w-full max-w-[min(100%,calc(100dvh-120px))]"><Tablero estado={estado} pos={pos} vueltas={vueltas} tirando={moviendo && estado.tirada?.id} alTocar={setVentana} /></div></div>}
 
-      <main className="mx-auto w-full max-w-[min(100%,calc(100dvh-32px))] lg:col-start-1 lg:row-span-2 lg:row-start-1">
-        <Tablero estado={estado} pos={pos} vueltas={vueltas} tirando={moviendo && estado.tirada?.id} alTocar={setVentana}>
-          <p className="absolute inset-x-0 top-[3%] text-center font-cuento text-[clamp(15px,3.2cqw,24px)] leading-tight text-[#ffeeb8] [text-shadow:0_1px_4px_#000]">Ronda {ronda(estado)} de {RONDAS}<br /><span className="font-sans text-[clamp(13px,2.2cqw,17px)]">{estado.piedras} de {PIEDRAS} piedras de luz</span></p>
-        </Tablero>
-      </main>
+      {!enMundo && <>
+        <header className="pointer-events-none fixed inset-x-0 top-0 z-20 flex flex-col gap-2 p-2.5 [text-shadow:0_1px_6px_#0b1022] sm:p-4 lg:left-auto lg:w-84">
+          <div className="flex items-center">
+            <h1 className="min-w-0 flex-1 truncate font-cuento text-[1.35rem] leading-tight text-[#f7dc8c] lg:text-[1.4rem]">Dos Reinos, Un Destino</h1>
+            {enLinea && <span className="grid size-9 place-items-center" title={conectado ? 'Conectado' : 'Reconectando'}>{conectado ? <Wifi size={20} aria-label="Conectado" /> : <WifiOff size={20} className="text-rosa" aria-label="Reconectando" />}</span>}
+            <Icono icono={Settings} etiqueta="Ajustes y sonido" className="pointer-events-auto" onClick={() => setVentana('ajustes')} />
+          </div>
+          <div className="flex gap-2 lg:flex-col">{ROLES.map((r) => <Jugador key={r} estado={estado} rol={r} activo={estado.turno === r} yo={enLinea && r === rol} enLinea={enLinea ? (r === rol ? conectado : parejaEnLinea) : null} />)}</div>
+          <p className="mx-auto rounded-full bg-noche/65 px-4 py-1 text-center font-cuento text-lg leading-tight text-[#ffeeb8] lg:mr-0">Ronda {ronda(estado)} de {RONDAS}, {Math.min(estado.piedras, PIEDRAS)} de {PIEDRAS} piedras de luz</p>
+        </header>
 
-      <aside className="flex flex-col gap-3 lg:col-start-2 lg:row-start-2">
-        <div className="flex gap-2 lg:flex-col">{ROLES.map((r) => <Jugador key={r} estado={estado} rol={r} activo={estado.turno === r} yo={enLinea && r === rol} enLinea={enLinea ? (r === rol ? conectado : parejaEnLinea) : null} />)}</div>
-        <div className="fixed inset-x-0 bottom-0 z-30 flex items-center gap-2 border-t border-oro/40 bg-noche/95 p-2.5 pb-[max(10px,env(safe-area-inset-bottom))] lg:static lg:flex-col lg:items-stretch lg:border-0 lg:bg-transparent lg:p-0">
-          <p role="status" className="min-w-0 flex-1 text-lg leading-tight lg:text-center lg:font-cuento lg:text-2xl">{mensaje}</p>
-          {miTurno && !moviendo && <Boton icono={Dices} disabled={enviando} onClick={tirar} className="lg:min-h-14 lg:text-xl">Lanzar dados</Boton>}
-          {P && !moviendo && oculta === P.id && <Boton icono={Mail} onClick={() => setOculta(null)}>{puedo ? 'Abrir carta' : 'Ver carta'}</Boton>}
-          <button type="button" aria-label="Libro de Promesas" title="Libro de Promesas" onClick={() => setVentana('libro')} className="relative grid size-13 shrink-0 place-items-center rounded-full border-2 border-oro bg-vino text-[#f3d77f] shadow-lg transition hover:brightness-125 lg:fixed lg:bottom-6 lg:right-6 lg:size-16">
-            <BookHeart size={25} aria-hidden="true" />
-            {estado.promesas.length > 0 && <span className="absolute -right-1 -top-1 grid min-w-6 place-items-center rounded-full bg-[#f3d77f] px-1 text-sm font-bold text-tinta">{estado.promesas.length}</span>}
-          </button>
+        <div className="pointer-events-none fixed inset-x-0 bottom-0 z-20 flex flex-col items-center gap-2 px-2 pb-[max(8px,env(safe-area-inset-bottom))]">
+          {error && <p role="alert" className="rounded-xl bg-vino px-4 py-2 text-lg">{error}</p>}
+          <div className="flex items-center gap-2">
+            <p role="status" className="rounded-full bg-noche/75 px-5 py-1.5 text-center font-cuento text-xl leading-tight">{mensaje}</p>
+            {es3D && <Icono icono={LocateFixed} etiqueta="Centrar el tablero" className="pointer-events-auto bg-noche/75" onClick={() => motor.current?.centrar()} />}
+          </div>
+          <nav aria-label="Acciones" className="barra pointer-events-auto flex w-full max-w-3xl gap-1.5 rounded-2xl p-1.5 sm:w-auto sm:gap-2.5 sm:p-2.5">
+            {P && !moviendo ? <Madera principal icono={Mail} onClick={() => setOculta(null)}>{puedo ? 'Abrir carta' : 'Ver carta'}</Madera>
+              : <Madera principal={miTurno && !moviendo} icono={Dices} disabled={!miTurno || moviendo || enviando || (es3D && (!listo || cortina))} onClick={tirar}>Tirar dados</Madera>}
+            <Madera icono={BookHeart} aviso={estado.promesas.length} onClick={() => setVentana('libro')} aria-label="Libro de Promesas">Promesas</Madera>
+            <Madera icono={PenLine} onClick={() => setVentana('cartas')} aria-label="Nuestras cartas">Cartas</Madera>
+            {enLinea && <Madera icono={MessageCircleHeart} aviso={sinLeer} onClick={() => setVentana('chat')} aria-label="Chat del Reino">Chat</Madera>}
+          </nav>
         </div>
-        {error && <p role="alert" className="rounded-xl bg-vino p-3 text-lg">{error}</p>}
-        <section className="rounded-2xl border border-white/15 bg-noche/60 p-4 lg:mr-20">
-          <h2 className="font-cuento text-xl text-[#f3d77f]">Crónica</h2>
-          <ul className="mt-1 max-h-48 space-y-1.5 overflow-y-auto leading-snug">{(moviendo ? [] : estado.diario).slice(0, 8).map((d, i) => <li key={d.id} className={`wrap-anywhere ${i ? 'text-white/70' : ''}`}>{d.texto}</li>)}</ul>
-        </section>
-      </aside>
+      </>}
 
-      {verCarta && <Evento key={P.id} estado={estado} puedo={puedo} ocupado={enviando} enviar={enviar} alCerrar={() => setOculta(P.id)} />}
-      {typeof ventana === 'number' && <DetalleCasilla estado={estado} i={ventana} rol={rol} enviar={enviar} ocupado={enviando || moviendo} alCerrar={() => setVentana(null)} />}
+      {es3D && listo && !enMundo && !moviendo && <nav aria-label="Casillas del tablero" className="casillas">{TABLERO.map((c, i) => <button key={i} type="button" onClick={() => setVentana(i)}>{c.nombre}</button>)}</nav>}
+      {es3D && <Cortina cerrada={cortina}>{!listo && <p role="status" className="absolute inset-0 grid place-items-center font-cuento text-3xl text-[#4a2d4f]">Cruzando las nubes…</p>}</Cortina>}
+
+      {quiereCarta && llego && !(es3D && !listo) && <Evento key={P.id} lado={es3D} estado={estado} puedo={puedo} ocupado={enviando} enviar={enviar} alCerrar={() => setOculta(P.id)} />}
+      {typeof ventana === 'number' && llego && <DetalleCasilla lado={es3D} estado={estado} i={ventana} rol={rol} enviar={enviar} ocupado={enviando || moviendo} alCerrar={() => setVentana(null)} />}
       {ventana === 'libro' && <Libro estado={estado} rol={rol} enviar={enviar} alCerrar={() => setVentana(null)} />}
       {ventana === 'cartas' && <NuestrasCartas estado={estado} rol={rol} enviar={enviar} ocupado={enviando} alCerrar={() => setVentana(null)} />}
-      {ventana === 'ajustes' && <Ajustes juego={juego} silencio={silencio} setSilencio={setSilencio} animar={animar} setAnimar={setAnimar} alCerrar={() => setVentana(null)} />}
-      {fiesta && <><Destellos /><Ventana titulo="El Gran Reencuentro" ancho="max-w-xl" alCerrar={() => setFiesta(false)}>
-        <Puente piedras={PIEDRAS} className="mt-6 w-full rounded-lg" />
+      {ventana === 'chat' && <Chat estado={estado} rol={rol} enviar={enviar} ocupado={enviando} alCerrar={() => setVentana(null)} />}
+      {ventana === 'ajustes' && <Ajustes juego={juego} silencio={silencio} setSilencio={setSilencio} animar={animar} setAnimar={setAnimar} plano={!es3D} setPlano={cambiarPlano} falla={falla} alCerrar={() => setVentana(null)} />}
+      {fiesta && <><Destellos /><Ventana titulo="El Gran Reencuentro" ancho="max-w-2xl" alCerrar={() => setFiesta(false)}>
+        <Encuentro piedras={PIEDRAS} className="mt-6" />
         <Titulo className="mt-4 text-center">La niebla se disipa</Titulo>
         <p className="mt-2 text-center text-lg">{n('princesa')} y {n('principe')} encendieron las {PIEDRAS} piedras de luz. No hay distancia que un puente hecho entre dos no pueda cruzar.</p>
         <Boton className="mt-4 w-full" onClick={() => setFiesta(false)}>Seguir la aventura</Boton>
       </Ventana></>}
+    </div>
+  )
+}
+
+// Los dos personajes entre las nubes; cada piedra los acerca y con el puente completo se abrazan.
+function Encuentro({ piedras, className = '' }) {
+  const n = Math.min(piedras, PIEDRAS)
+  if (n >= PIEDRAS) return <img src="/figuras/reencuentro.webp" alt="La princesa y el príncipe se abrazan en el puente al amanecer" className={`w-full rounded-lg ${className}`} />
+  return (
+    <div className={`encuentro relative aspect-[3/2] w-full overflow-hidden ${className}`} role="img" aria-label="La princesa y el príncipe, cada quien en su reino, separados por las nubes">
+      <img src="/figuras/palacio.webp" alt="" className="absolute bottom-[22%] left-0 w-[33%]" /><img src="/figuras/palacio-azul.webp" alt="" className="absolute bottom-[22%] right-0 w-[33%]" />
+      {[[-12, 6, 62, 1], [46, 4, 66, 2], [16, 0, 66, 3], [-6, -10, 56, 2], [52, -12, 60, 1]].map(([x, y, w, k], i) => <img key={i} src={`/figuras/nube${k}.webp`} alt="" className="deriva absolute" style={{ left: `${x}%`, bottom: `${y}%`, width: `${w}%`, animationDelay: `${i * -4}s`, zIndex: i > 2 ? 3 : 1 }} />)}
+      <img src="/figuras/princesa.webp" alt="" className="absolute bottom-[6%] z-2 h-[62%]" style={{ left: `${17 + n * 1.6}%` }} /><img src="/figuras/principe.webp" alt="" className="absolute bottom-[6%] z-2 h-[62%]" style={{ right: `${17 + n * 1.6}%` }} />
     </div>
   )
 }
@@ -1016,7 +1558,7 @@ function Final({ juego }) {
     <main className="mx-auto max-w-2xl p-3 py-6 sm:p-6">
       <Destellos />
       <div className="pergamino marco rounded-2xl p-5 shadow-2xl sm:p-8">
-        <Puente piedras={estado.piedras} className="w-full rounded-lg" />
+        <Encuentro piedras={estado.piedras} className="rounded-lg" />
         <h1 className="mt-5 text-center font-cuento text-4xl leading-tight text-balance">{ganador ? `La corona es de ${n(ganador)}` : 'Los dos reinos comparten la corona'}</h1>
         <p className="mt-2 text-center text-lg">{estado.puente ? 'Y juntos completaron el Puente del Reencuentro.' : `Encendieron ${estado.piedras} de ${PIEDRAS} piedras. El puente los espera en la próxima aventura.`}</p>
         <dl className="mt-5 grid grid-cols-2 gap-3">{ROLES.map((r) => (
@@ -1047,7 +1589,7 @@ function Espera({ juego }) {
   return (
     <main className="mx-auto grid min-h-dvh max-w-lg place-items-center p-3">
       <div className="pergamino marco w-full rounded-2xl p-6 text-center shadow-2xl sm:p-8">
-        <Puente piedras={0} className="w-full rounded-lg" />
+        <Encuentro piedras={0} className="rounded-lg" />
         {!estado ? <p className="mt-6 text-lg" role="status">Abriendo la sala…</p> : falta ? (
           <form className="mt-5 space-y-3 text-left" onSubmit={(e) => { e.preventDefault(); enviar({ tipo: 'ENTRAR', nombre }) }}>
             <label className="block font-bold">Tu nombre<input className={`${CAMPO} mt-1 font-normal`} maxLength={20} value={nombre} onChange={(e) => setNombre(e.target.value)} /></label>
@@ -1106,9 +1648,9 @@ function Inicio({ juego }) {
   return (
     <main className="mx-auto grid min-h-dvh max-w-6xl items-center gap-5 p-4 py-6 lg:grid-cols-[1.15fr_1fr] lg:gap-12 lg:p-8">
       <div className="text-center">
-        <h1 className="font-cuento text-[clamp(2.4rem,7vw,4.6rem)] leading-[.98] text-[#f3d77f]">Dos Reinos,<br />Un Destino</h1>
-        <p className="mt-2 text-lg text-balance sm:text-xl">Monopoly para Enamorados a Distancia</p>
-        <div className="mt-5 overflow-hidden rounded-2xl border border-oro/60 shadow-2xl"><Puente piedras={0} className="block w-full max-lg:max-h-56" /></div>
+        <h1 className="font-cuento text-[clamp(2.4rem,7vw,4.6rem)] leading-[.98] text-[#f9dd86] [text-shadow:0_2px_14px_#0d1236]">Dos Reinos,<br />Un Destino</h1>
+        <p className="mt-2 text-lg text-balance [text-shadow:0_1px_8px_#0d1236,0_0_3px_#0d1236] sm:text-xl">Monopoly para Enamorados a Distancia</p>
+        <Encuentro piedras={0} className="libre mx-auto mt-2 max-lg:max-w-88" />
       </div>
       <div className="pergamino marco rounded-2xl p-6 shadow-2xl sm:p-8">
         {vista === 'menu' && <div className="space-y-3">

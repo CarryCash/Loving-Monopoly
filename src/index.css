@@ -30,11 +30,32 @@ button:disabled { cursor: not-allowed; }
 
 .cielo {
   position: fixed; inset: 0; z-index: -1;
-  background: radial-gradient(ellipse at 50% 110%, #3a2440 0%, transparent 55%), linear-gradient(#0b1122, var(--color-noche) 60%, #1a1a33);
+  overflow: hidden;
+  background: linear-gradient(#0d1236, #2c2a5c 45%, #8a6488 82%, #d99a92);
 }
 .cielo circle { animation: titilar 4s ease-in-out infinite; }
 
+.cielo img { position: absolute; max-width: none; }
+.deriva { animation: navegar 26s ease-in-out infinite alternate; max-width: none; }
+.encuentro { background: linear-gradient(#1a1d4d, #7a5a8a 60%, #e0a296); }
+.encuentro.libre { background: none; overflow: visible; }
+
+/* Nubes que cubren la pantalla al viajar entre el tablero y los mundos */
+.cortina { position: fixed; inset: 0; z-index: 35; overflow: hidden; pointer-events: none; }
+.cortina img { position: absolute; max-width: none; opacity: 0; transform: translateX(var(--x)) scale(1.35); transition: transform 1.25s cubic-bezier(.45,.05,.3,1), opacity 1.1s ease-in; }
+.cortina i { position: absolute; inset: 0; opacity: 0; background: radial-gradient(#fdeee6, #d9c3de 70%, #b9a7cf); transition: opacity .9s ease-in; }
+.cortina.cerrada { pointer-events: auto; }
+.cortina.cerrada img { opacity: 1; transform: none; transition: transform .7s cubic-bezier(.2,.7,.3,1), opacity .35s; }
+.cortina.cerrada i { opacity: 1; transition: opacity .5s .2s; }
+
+.barra { background: linear-gradient(#5b3a28f2, #34200ff2); border: 1px solid #b98f3c; box-shadow: 0 6px 24px #0009, inset 0 1px 0 #f3d77f55; }
+.madera { color: #ffeec2; border: 1px solid #c79a45; text-shadow: 0 1px 2px #000a; background: linear-gradient(#ffffff1f, #0000 40%, #0005), url('/figuras/madera.webp') 30% 10px / 1000px; box-shadow: inset 0 0 0 2px #3a1f1499, 0 2px 5px #0007; }
+.madera:hover:not(:disabled) { filter: brightness(1.18); }
+.madera:disabled { opacity: .55; }
+.madera.principal { color: #2c1a0c; text-shadow: none; background: linear-gradient(#f5da80, #c79a2b); border-color: #fff0b8; }
+
 .pergamino {
+  scrollbar-width: thin; scrollbar-color: #b8963a transparent;
   color: var(--color-tinta);
   background:
     radial-gradient(ellipse at 15% 10%, #fffdf6 0%, transparent 45%),
@@ -81,12 +102,15 @@ button:disabled { cursor: not-allowed; }
 .bruma ellipse:nth-child(2n) { animation-duration: 18s; animation-direction: alternate-reverse; }
 
 dialog { margin: auto; padding: 0; border: 0; background: none; color: inherit; max-width: none; max-height: none; overflow: visible; }
+dialog.lado { position: fixed; z-index: 40; inset: auto 0 max(10px, env(safe-area-inset-bottom)) 0; }
+@media (min-width: 1024px) { dialog.lado { inset: 0 4vw 0 auto; height: fit-content; margin-block: auto; } }
 dialog::backdrop { background: #070b18b8; }
 dialog[open] > div { animation: abrir .38s cubic-bezier(.2,.9,.3,1.1); }
 dialog.carta[open] > div { animation: carta .6s cubic-bezier(.2,.9,.3,1.05); transform-origin: 50% 0; }
 
 .destello { position: fixed; top: -5vh; z-index: 60; pointer-events: none; color: var(--color-oro); animation: caer 4.5s linear forwards; }
 
+@keyframes navegar { from { translate: -2.5% 0; } to { translate: 4% -1.5%; } }
 @keyframes titilar { 50% { opacity: .25; } }
 @keyframes vaiven { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(2.5deg) translateY(-3%); } }
 @keyframes salto { 50% { transform: translateY(-22%); } }
@@ -97,3 +121,7 @@ dialog.carta[open] > div { animation: carta .6s cubic-bezier(.2,.9,.3,1.05); tra
 
 /* La clase la pone App según el sistema o el interruptor de Ajustes. */
 .calma *, .calma *::before, .calma *::after { animation: none !important; transition: none !important; }
+
+/* Lista de casillas para teclado y lector de pantalla: solo se ve la que tiene el foco. */
+.casillas button { position: fixed; z-index: 30; left: 12px; bottom: 120px; opacity: 0; pointer-events: none; }
+.casillas button:focus-visible { opacity: 1; padding: 10px 18px; border-radius: 99px; background: var(--color-pergamino); color: var(--color-tinta); font-weight: 700; }

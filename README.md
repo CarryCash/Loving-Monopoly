@@ -2,6 +2,13 @@
 
 Un juego de mesa de cuento de hadas para enamorados a distancia. Cada persona juega desde su propio dispositivo: una crea la sala, la otra entra con un código, y los dados, las fichas y las cartas se mueven en los dos lados.
 
+## El mundo 3D
+
+- **Gira** el tablero arrastrando y **acércalo** con dos dedos o la rueda. El botón redondo lo vuelve a centrar.
+- **Toca una casilla** para cruzar las nubes y visitar su mundo. Al caer en ella también viajas ahí.
+- El **chat** aparece en las partidas en línea.
+- Si un dispositivo no puede con el 3D, el juego cambia solo al tablero plano. También se elige en **Ajustes**.
+
 ## Cómo se juega
 
 - Empiezan con 1,000 ✨ y ganan 200 ✨ cada vez que pasan por **El Portal del Alba**.
@@ -10,7 +17,7 @@ Un juego de mesa de cuento de hadas para enamorados a distancia. Cada persona ju
 - Cada reto del Búho, pregunta del Oráculo o Favor Real cumplido enciende **1 piedra** del puente. Con 10 piedras antes de que acabe la ronda 15, la niebla se disipa y los dos se reencuentran.
 - Gana quien llegue a 2,500 ✨ o tenga más riqueza tras 15 rondas. Quien gana dicta el **Decreto Real**.
 - Cualquier carta se puede cambiar una vez o saltar, sin castigo.
-- En **Nuestras cartas** (el lápiz) pueden agregar sus propios retos y preguntas.
+- En **Cartas** pueden agregar sus propios retos y preguntas.
 - El **Libro de Promesas** guarda todo y se copia listo para WhatsApp.
 
 ## Ponerlo en internet gratis
@@ -54,7 +61,7 @@ Abran el enlace, uno pulsa **Crear sala** y comparte la invitación. Si alguien 
 
 ## Privacidad
 
-Los nombres, promesas y cartas de una partida en línea se guardan en tu proyecto de Supabase, y las salas sin actividad durante 30 días se borran cuando alguien crea otra. En una sola pantalla, todo queda en el navegador. No escriban nada privado en este repositorio si es público.
+Los nombres, promesas, cartas y mensajes del chat de una partida en línea se guardan en tu proyecto de Supabase, y las salas sin actividad durante 30 días se borran cuando alguien crea otra. En una sola pantalla, todo queda en el navegador. No escriban nada privado en este repositorio si es público.
 
 ## Desarrollo
 
@@ -65,7 +72,7 @@ npm run dev
 npm test
 ```
 
-- `src/App.jsx`: el juego completo (contenido, reglas, sonido, salas y pantallas).
+- `src/App.jsx`: el juego completo (contenido, reglas, sonido, salas, mundo 3D y pantallas).
 - `supabase/esquema.sql`: tabla y funciones seguras de las salas.
-- `public/figuras/`: las figuras. `*-ficha.webp` lleva la base de madera; la otra versión es para el puente.
+- `public/figuras/`: las figuras. `*-ficha.webp` es para el tablero plano. Las nubes, la madera y el terreno se generaron para este juego.
 - `docs/prompts-gemini.md`: prompts para crear más figuras.

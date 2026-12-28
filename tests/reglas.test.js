@@ -96,3 +96,12 @@ describe('turnos', () => {
     expect(jugar(s, { tipo: 'REVANCHA', por: 'principe' })).toMatchObject({ fase: 'juego', promesas: [], turnos: 0 })
   })
 })
+
+it('el chat guarda los últimos 50 mensajes y pasa a la revancha', () => {
+  let s = partida()
+  delete s.chat // partidas guardadas antes de que existiera el chat
+  for (let k = 0; k < 55; k++) s = jugar(s, { tipo: 'CHAT', por: k % 2 ? 'princesa' : 'principe', texto: `hola ${k}` })
+  expect(s.chat).toHaveLength(50)
+  expect(s.chat.at(-1)).toMatchObject({ de: 'principe', texto: 'hola 54' })
+  expect(jugar(s, { tipo: 'CHAT', por: 'princesa', texto: '   ' })).toBe(s)
+})
