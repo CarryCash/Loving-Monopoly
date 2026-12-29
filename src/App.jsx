@@ -3,6 +3,7 @@
 import { ArrowLeft, BookHeart, Castle, Copy, Dices, Download, Flower2, Gift, Heart, ImageDown, LocateFixed, Mail, Map as MapIcon, MessageCircleHeart, PenLine, Plus, Settings, Share2, Sparkles, Sunrise, Trash2, Users, Volume2, VolumeX, Wifi, WifiOff } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { frase, IDEAS_FAVOR, modoDe, NIVELES, PIEDRAS, PREMIO_CARTA, PREMIO_PORTAL, RESCATE, RONDAS, TABLERO } from './contenido.js'
+import { Practicar } from './feria/Feria.jsx'
 import { Juego } from './juegos.jsx'
 import { Mundo3D, TIEMPO } from './mundo3d.jsx'
 import { Bienes, Billete, Boton, calmado, CAMPO, Casitas, Cielo, Dado, Destellos, Escribir, Escritura, ESTILOS, Icono, Jugador, ORDEN, Resultado, Retrato, Tablero, Titulo, Ventana } from './piezas.jsx'
@@ -11,7 +12,7 @@ import { bd, conexion, K_LOCAL, K_SALA, K_VISTAS, rpc, useJuego } from './sala.j
 import { callar, despertarAudio, guardar, leer, sonar } from './sonido.js'
 
 const ACCION = {
-  conoces: 'juega Espejo de los Dos', dibujo: 'juega Pincel Encantado', latidos: 'juega Dos Latidos', sorpresa: 'encontró una sorpresa', regalo: 'encontró un regalo escondido',
+  conoces: 'juega Espejo de los Dos', dibujo: 'juega Pincel Encantado', latidos: 'juega Dos Latidos', sorpresa: 'está en la feria', regalo: 'encontró un regalo escondido',
   comprar: 'decide si toma este dominio', mejorar: 'decide si construye', renta: 'elige cómo pagar', 'favor-pedir': 'piensa un Favor Real', 'favor-aceptar': 'decide si concede el favor',
   carta: 'tiene una carta abierta', torre: 'busca salir de la niebla', hechizo: 'enfrenta el hechizo', portal: 'mira a través del portal', jardin: 'descansa en el jardín',
 }
@@ -117,6 +118,7 @@ function DetalleCasilla({ lado, estado, i, rol, enviar, ocupado, alCerrar }) {
           onClick={async () => { if (await enviar({ tipo: 'CONSTRUIR', por: rol, casilla: i, turno: estado.turnos })) alCerrar() }}>
           {estado.mejoro ? 'Ya construiste en este turno' : estado.jugadores[rol].polvo < costo ? `Mejorar cuesta ${costo} ✨` : `Construir por ${costo} ✨`}</Boton>}
       </>}
+      {c.tipo === 'sorpresa' && <Practicar rol={rol} n={(r) => estado.jugadores[r].nombre} />}
       <EsconderRegalo estado={estado} i={i} rol={rol} enviar={enviar} ocupado={ocupado} />
     </Ventana>
   )

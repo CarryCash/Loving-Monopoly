@@ -245,3 +245,5 @@ export function Destellos() {
   const lista = useMemo(() => Array.from({ length: 28 }, (_, i) => ({ x: (i * 37) % 100, d: (i % 10) * 0.28, t: 12 + (i % 4) * 6 })), [])
   return <div aria-hidden="true">{lista.map((d, i) => { const I = i % 3 ? Star : Heart; return <I key={i} className="destello" size={d.t} fill="currentColor" style={{ left: `${d.x}%`, animationDelay: `${d.d}s` }} /> })}</div>
 }
+
+export const Espera2 = ({ children }) => <p role="status" className="mt-3 rounded-lg bg-[#d4af3730] p-2.5 text-center text-lg leading-snug">{children}</p>

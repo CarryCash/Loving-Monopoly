@@ -1,10 +1,13 @@
 // Juegos para dos dentro de una casilla.
-import { Heart, Sparkles, Star, Trash2, Undo2 } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { Heart, Trash2, Undo2 } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import { TABLERO } from './contenido.js'
+import { Beso, Estrellas } from './feria/Clasicos.jsx'
+import { Competencia, Menu } from './feria/Feria.jsx'
+import { FERIA } from './feria/reglas.js'
 import { limitar } from './mundo3d.jsx'
-import { Boton, CAMPO, Icono, Titulo, Ventana } from './piezas.jsx'
-import { ESTRELLAS, GOLPES, LATIDOS, otro, pregunta, ROLES, textoCarta, TINTA } from './reglas.js'
+import { Boton, CAMPO, Espera2, Icono, Titulo, Ventana } from './piezas.jsx'
+import { LATIDOS, otro, pregunta, ROLES, textoCarta, TINTA } from './reglas.js'
 import { sonar } from './sonido.js'
 
 /* ── Juegos para dos ── */
@@ -14,7 +17,6 @@ const NOMBRE_COLOR = ['Café', 'Rojo', 'Naranja', 'Verde', 'Azul']
 const Lienzo = ({ trazos, children, ...p }) => (
   <svg viewBox="0 0 1000 750" className="lienzo" {...p}>{trazos.map((t, i) => <polyline key={i} points={t.p.join(' ')} fill="none" stroke={COLORES[t.c] ?? COLORES[0]} strokeWidth="13" strokeLinecap="round" strokeLinejoin="round" />)}{children}</svg>
 )
-const Espera2 = ({ children }) => <p role="status" className="mt-3 rounded-lg bg-[#d4af3730] p-2.5 text-center text-lg leading-snug">{children}</p>
 
 function Conoces({ estado, P, rol, enLinea, hacer, n }) {
   const { q, opciones } = pregunta(estado, P)
@@ -175,53 +177,13 @@ function Latidos({ P, rol, enLinea, hacer, vivo, n }) {
   </>
 }
 
-const Visitante = ({ n }) => <img src={`/figuras/${n}.webp`} alt="" className="mx-auto my-2 h-28 shrink-0 bajo:my-0 bajo:h-12" />
-
-function Dragon({ lado, P, rol, enLinea, hacer, vivo, n }) {
-  const [van, tocar] = useToques({ P, rol, enLinea, vivo, tope: GOLPES, alCompletar: (r) => hacer('GOLPES', {}, r) })
-  const k = (r) => P.golpes?.[r] ?? van[r], vida = GOLPES * 2 - k('princesa') - k('principe')
-  if (P.fin) return lado ? null : <Visitante n="dragon" />
-  return <>
-    <div className="bajo:flex bajo:items-center bajo:gap-3"><p className="text-lg leading-snug">Este dragón cuida la distancia y nadie puede vencerlo a solas. ¡Lancen hechizos los dos!</p>{!lado && <Visitante n="dragon" />}</div>
-    <div className="mt-2 text-center">
-      <div className="mx-auto mt-2 h-3.5 max-w-72 overflow-hidden rounded-full bg-black/15" role="progressbar" aria-label="Vida del dragón" aria-valuenow={vida} aria-valuemin={0} aria-valuemax={GOLPES * 2}><div className="h-full rounded-full bg-vino" style={{ width: `${vida / GOLPES * 50}%` }} /></div></div>
-    <div className="mt-3 grid grid-cols-2 gap-3">{(enLinea ? [rol, otro(rol)] : ROLES).map((r) => { const mio = !enLinea || r === rol, ya = k(r) >= GOLPES
-      return mio ? <Toque key={r} etiqueta={`Hechizo de ${n(r)}`} disabled={ya} pulso={k(r)} alTocar={() => tocar(r)} className="hechizo"><Sparkles className="mx-auto size-7" /><span className="block truncate font-bold">{ya ? '¡Listo!' : enLinea ? '¡Hechizo!' : n(r)}</span><span className="tabular-nums">{k(r)} de {GOLPES}</span></Toque>
-        : <div key={r} className="hechizo ajeno grid place-content-center text-center"><span className="block truncate font-bold">{n(r)}</span><span className="tabular-nums">{k(r)} de {GOLPES}</span></div> })}</div>
-  </>
-}
-
-function Estrellas({ P, rol, hacer, n }) {
-  const [paso, setPaso] = useState(-1) // -1 sin empezar; ESTRELLAS al terminar
-  const [cuantas, setCuantas] = useState(0)
-  const [hay, setHay] = useState(false)
-  const lugares = useMemo(() => Array.from({ length: ESTRELLAS }, () => [8 + Math.random() * 74, 6 + Math.random() * 62]), [])
-  useEffect(() => { if (paso < 0 || paso >= ESTRELLAS) return; setHay(true); const t = setTimeout(() => setPaso(paso + 1), 1000); return () => clearTimeout(t) }, [paso])
-  if (P.fin) return <p className="text-center text-6xl" aria-hidden="true">🌠</p>
-  if (rol !== P.actor) return <Espera2>{n(P.actor)} está atrapando estrellas para los dos reinos…</Espera2>
-  if (paso < 0) return <><p className="text-lg leading-snug">¡Llueven estrellas! Toca todas las que puedas. Cada una da 5 ✨ a cada reino.</p><Boton className="mt-4 w-full" onClick={() => setPaso(0)}>Atrapar estrellas</Boton></>
-  if (paso >= ESTRELLAS) return <><p className="text-center text-lg">Atrapaste <b>{cuantas}</b> de {ESTRELLAS}.</p><Boton className="mt-3 w-full" onClick={() => hacer('ATRAPAR', { cuantas })}>Repartir estrellas</Boton></>
-  const [x, y] = lugares[paso]
-  return <><div className="cielito">{hay && <button key={paso} type="button" aria-label="Estrella" onPointerDown={(e) => { e.preventDefault(); setHay(false); setCuantas((k) => k + 1); sonar('moneda') }} onKeyDown={(e) => { if (e.key === 'Enter') { setHay(false); setCuantas((k) => k + 1) } }} style={{ left: `${x}%`, top: `${y}%` }}><Star size={40} fill="#ffe08a" color="#fff6d0" /></button>}</div><p className="mt-2 text-center text-lg tabular-nums">{cuantas} atrapadas, quedan {ESTRELLAS - paso - 1}</p></>
-}
-
-function Beso({ lado, estado, P, rol, enLinea, hacer, n }) {
-  if (P.fin) return lado ? <p className="text-center text-5xl" aria-hidden="true">💋</p> : <Visitante n="mapache" />
-  return <>
-    {!lado && <Visitante n="mapache" />}
-    <p className="text-lg leading-snug">Este mapache ladrón se llevó un beso de {n(P.actor)}. {enLinea ? `Para recuperarlo, ${n(P.actor)} debe mandar uno a la cámara.` : `Para recuperarlo, ${n(P.actor)} debe darle uno de verdad a ${n(otro(P.actor))}.`}</p>
-    {rol === P.actor ? <div className="mt-4 space-y-2.5"><Boton className="w-full" onClick={() => hacer('SI')}>Beso recuperado. +40 ✨</Boton><Boton estilo="claro" className="w-full" onClick={() => hacer('PAGAR')}>Dejar que escape (−{Math.min(30, estado.jugadores[rol].polvo)} ✨)</Boton></div>
-      : <Espera2>¡Prepárate para recibir un beso!</Espera2>}
-  </>
-}
-
-const TITULO_SORPRESA = ['Lluvia de estrellas', 'Ladrón de besos', 'El dragón de la distancia']
+const PIEZAS = { conoces: Conoces, dibujo: Dibujo, latidos: Latidos, estrellas: Estrellas, beso: Beso, carrera: Competencia, batalla: Competencia, tiro: Competencia }
 export function Juego({ lado, juego, rol, alCerrar }) {
   const { estado, enviar, error, sala, vivo } = juego
   const P = estado.pendiente, enLinea = sala.modo === 'linea', soy = rol === P.actor
   const n = (r) => estado.jugadores[r].nombre
   const c = TABLERO.find((x) => x.tipo === P.tipo), I = c.icono
-  const sorpresa = P.tipo === 'sorpresa' ? +P.carta.split(':')[1] : null
+  const feria = P.tipo === 'sorpresa', puesto = feria && FERIA[P.juego]
   const abierto = useRef(true)
   useEffect(() => { abierto.current = true; return () => { abierto.current = false } }, [])
   // Si justo se está guardando otra cosa, insiste un momento para no perder el toque.
@@ -233,10 +195,10 @@ export function Juego({ lado, juego, rol, alCerrar }) {
     }
     return false
   }
-  const Pieza = P.tipo === 'sorpresa' ? [Estrellas, Beso, Dragon][sorpresa] ?? Beso : { conoces: Conoces, dibujo: Dibujo, latidos: Latidos }[P.tipo]
-  const titulo = sorpresa == null ? c.nombre : TITULO_SORPRESA[sorpresa]
-  const cambiar = ['conoces', 'dibujo'].includes(P.tipo) && !P.cambiada && !Object.keys(P.respuestas ?? {}).length
-  const pie = !P.fin && soy && sorpresa !== 1 && <div className="mt-3 flex gap-2">{cambiar && <Boton estilo="claro" className="min-w-0 flex-1 px-2!" onClick={() => hacer('CAMBIAR')}>{P.tipo === 'dibujo' ? 'Otra palabra' : 'Otra pregunta'}</Boton>}<Boton estilo="claro" className="min-w-0 flex-1 px-2!" onClick={() => hacer('NO')}>Saltar</Boton></div>
+  const Pieza = feria ? puesto ? PIEZAS[P.juego] : Menu : PIEZAS[P.tipo]
+  const titulo = puesto ? puesto.nombre : c.nombre
+  const cambiar = feria ? puesto && !P.marcas && !ROLES.every((r) => P.listos?.[r]) : ['conoces', 'dibujo'].includes(P.tipo) && !P.cambiada && !Object.keys(P.respuestas ?? {}).length
+  const pie = !P.fin && soy && P.juego !== 'beso' && <div className="mt-3 flex gap-2">{cambiar && <Boton estilo="claro" className="min-w-0 flex-1 px-2!" onClick={() => hacer('CAMBIAR')}>{feria ? 'Otro juego' : P.tipo === 'dibujo' ? 'Otra palabra' : 'Otra pregunta'}</Boton>}<Boton estilo="claro" className="min-w-0 flex-1 px-2!" onClick={() => hacer('NO')}>Saltar</Boton></div>
   return (
     <Ventana carta lado={lado && P.tipo !== 'dibujo'} titulo={titulo} ancho={P.tipo === 'dibujo' ? 'max-w-lg bajo:max-w-3xl' : 'max-w-md'} alCerrar={alCerrar} cerrar="Ver el tablero">
       <div className="mb-3 flex items-center gap-3 pr-10 bajo:mb-2">
@@ -245,7 +207,7 @@ export function Juego({ lado, juego, rol, alCerrar }) {
       </div>
       <Pieza key={P.id} {...{ lado, estado, P, rol, enLinea, hacer, vivo, n, pie }} />
       {P.fin && <div className="mt-3 text-center" role="status"><p className="font-cuento text-2xl leading-tight text-balance">{P.fin.texto}</p>
-        <p className="mt-1 text-lg font-bold">{P.fin.monto ? `+${P.fin.monto} ✨ para cada reino${P.fin.piedra ? ' y una piedra de luz' : ''}` : 'Nadie pierde puntos.'}</p></div>}
+        <p className="mt-1 text-lg font-bold">{typeof P.fin.monto === 'object' ? ROLES.map((r) => `${n(r)} +${P.fin.monto[r]} ✨`).join(', ') : P.fin.monto ? `+${P.fin.monto} ✨ para cada reino${P.fin.piedra ? ' y una piedra de luz' : ''}` : 'Nadie pierde puntos.'}</p></div>}
       {error && <p role="alert" className="mt-3 text-center font-bold text-vino">{error}</p>}
       {P.fin ? soy ? <Boton className="mt-4 w-full" onClick={() => hacer('SEGUIR')}>Seguir la aventura</Boton> : <Espera2>{n(P.actor)} continúa cuando estén listos.</Espera2>
         : P.tipo !== 'dibujo' && pie}

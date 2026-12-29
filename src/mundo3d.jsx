@@ -81,9 +81,15 @@ const MUNDOS = {
     u.halo('#ff6a7a', 9, 0, 2.7, -2.4); u.flores(18); u.simbolos(['♥'], 16, '#ff8f9a')
   }, juntos: 0.9 },
   sorpresa: { cielo: ['#1a1450', '#7a3a90', '#ffb37a'], suelo: '#5f6aa0', luz: '#ffe9b0', hacer(u) {
-    u.caja(2.3, 1.7, 2, '#8c2f45', 0, 0.9, -1.2); u.caja(2.5, 0.35, 2.2, '#a83a55', 0, 1.9, -1.2); u.caja(0.36, 2.12, 2.24, '#e0b84a', 0, 1.04, -1.2)
-    for (const x of [-0.42, 0.42]) { const l = u.toro(0.36, 0.1, '#e0b84a', x, 2.4, -1.2); l.rotation.z = x } u.simbolos(['★', '?', '♥', '✦'], 14, '#ffe08a')
-    u.visita('sorpresa:1', 'mapache', 1.4, 0, 2.08, -0.6); u.visita('sorpresa:2', 'dragon', 1.9, 0, 2.08, -0.6)
+    // Rueda de la fortuna, dos carpas y una tarima para quien visita la feria
+    const R = 1.75, Y = 2.75, Z = -2.2, partes = []
+    u.toro(R, 0.08, '#e0b84a', 0, Y, Z)
+    for (let k = 0; k < 4; k++) { const b = u.caja(R * 2, 0.07, 0.07, '#f3dfa0', 0, Y, Z); partes.push([b, k * Math.PI / 4]) }
+    const cabinas = ['#8c2f45', '#3f5fae', '#e0b84a', '#4f8a6a', '#8c2f45', '#3f5fae', '#e0b84a', '#4f8a6a'].map((color) => u.esf(0.27, color, 0, Y, Z + 0.1))
+    u.anim((t) => { const a = t * 0.22; partes.forEach(([b, f]) => { b.rotation.z = a + f }); cabinas.forEach((m, k) => { const f = a + k * Math.PI / 4; m.position.set(Math.cos(f) * R, Y + Math.sin(f) * R, Z + 0.1) }) })
+    for (const l of [-1, 1]) { u.caja(0.14, 2.9, 0.14, '#6a4a33', l * 0.65, 1.35, Z - 0.2).rotation.z = l * 0.42; const color = l < 0 ? '#a83a55' : '#3f5fae'; u.cil(0.95, 1, 1.1, '#fff3dc', l * 3.3, 0.55, -1.6); u.cil(0.04, 1.25, 1, color, l * 3.3, 1.6, -1.6); u.esf(0.13, '#ffe08a', l * 3.3, 2.15, -1.6) }
+    u.cil(0.95, 1.05, 0.5, '#8c2f45', 0, 0.25, 0); u.cil(1, 1, 0.08, '#e0b84a', 0, 0.52, 0); u.simbolos(['★', '♥', '✦', '♪'], 14, '#ffe08a')
+    u.visita('beso', 'mapache', 1.4, 0, 0.58, 0.1); u.visita('batalla', 'dragon', 1.9, 0, 0.58, 0.1)
   } },
   hechizo: { cielo: ['#12082e', '#4b2380', '#a45fb4'], suelo: '#53407a', luz: '#d9a4ff', hacer(u) {
     u.halo('#b56bff', 7, 0, 2.3, -1.8); for (const y of [0.25, 4.05]) u.cil(1.35, 1.35, 0.26, '#d4af37', 0, y, -1)
@@ -329,8 +335,8 @@ async function crearMotor(lienzo, { iconos, alTocar, alFallar }) {
       esf: (r, c, x, y, z, padre, brilla) => P(new T.SphereGeometry(r, 20, 14), c, x, y, z, padre, brilla),
       toro: (r, g2, c, x, y, z, arcoT = Math.PI * 2) => P(new T.TorusGeometry(r, g2, 12, 60, arcoT), c, x, y, z),
       img: (n, h, x, y, z) => { const s = imagen(n, h); s.position.set(x, y, z); g.add(s); return s },
-      // Figura que solo aparece mientras esa carta está abierta.
-      visita: (carta, n, h, x, y, z) => { const s = u.img(n, h, x, y, z); s.visible = false; visitas.push([carta, s]); u.flota(s, 0.05) },
+      // Figura que solo aparece mientras se juega a eso.
+      visita: (juego, n, h, x, y, z) => { const s = u.img(n, h, x, y, z); s.visible = false; visitas.push([juego, s]); u.flota(s, 0.05) },
       halo: (c, tam, x, y, z) => { const s = halo(c, tam, 0.75); s.position.set(x, y, z); g.add(s); anims.push((t) => { s.material.opacity = 0.65 + 0.15 * Math.sin(t * 1.6) }); return s },
       disco: (r, c, x, y, z) => { const m = new T.Mesh(new T.CircleGeometry(r, 48), new T.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.9, side: T.DoubleSide })); m.position.set(x, y, z); g.add(m); u.halo(c, r * 3.6, x, y, z - 0.1); return m },
       arbol: (x, z, h, c, redondo) => arbol(g, x, z, h, c, redondo),
@@ -350,8 +356,8 @@ async function crearMotor(lienzo, { iconos, alTocar, alFallar }) {
     const pg = new T.BufferGeometry(); pg.setAttribute('position', new T.BufferAttribute(pp, 3)); const pts = new T.Points(pg, new T.PointsMaterial({ map: brillo, color: M.luz, size: 0.2, transparent: true, depthWrite: false, blending: T.AdditiveBlending })); g.add(pts)
     anims.push((t, dt) => { for (let k = 0; k < n; k++) { pp[k * 3 + 1] = (pp[k * 3 + 1] + dt * (0.15 + (k % 5) * 0.05)) % 6; pp[k * 3] += Math.sin(t + k) * dt * 0.15 } pg.attributes.position.needsUpdate = true })
     const gente = Object.fromEntries(ROLES.map((r) => { const s = imagen(r, 2.5), so = new T.Mesh(new T.PlaneGeometry(1.9, 1.2), new T.MeshBasicMaterial({ map: sombra, transparent: true, depthWrite: false })); so.rotation.x = -Math.PI / 2; g.add(s, so); return [r, { s, so }] }))
-    return { sc, anims, vestir(rol, carta) {
-      for (const [c, s] of visitas) s.visible = c === carta
+    return { sc, anims, vestir(rol, juego) {
+      for (const [j, s] of visitas) s.visible = j === juego
       const ambos = [...PARA_DOS, 'plan'].includes(TABLERO[i].tipo)
       for (const r of ROLES) { const { s, so } = gente[r], lado = r === 'princesa' ? -1 : 1, d = M.juntos ?? 2.25; s.visible = so.visible = ambos || r === rol; s.position.set(lado * d, 0.03, 1.5); so.position.set(lado * d, 0.04, 1.5) }
     } }
@@ -452,7 +458,7 @@ async function crearMotor(lienzo, { iconos, alTocar, alFallar }) {
         encuadrar(); Object.assign(control, activo ? { minDistance: 6, maxDistance: 18, maxPolarAngle: 1.6 } : { minDistance: 8, maxDistance: 46, maxPolarAngle: 1.45 })
         if (activo) { const m = vistaMundo(); colocar({ p: m.p.clone().multiplyScalar(1.45).setX(3), o: m.o }); irA(m, 1.8) } else { const c = casa(); colocar({ p: c.p.clone().multiplyScalar(1.3), o: c.o }); irA(c, 1.8) }
       }
-      activo?.vestir(p.rolMundo, estado.pendiente?.carta)
+      activo?.vestir(p.rolMundo, estado.pendiente?.juego)
     },
     destruir() {
       cancelAnimationFrame(cuadro); observador.disconnect(); control.dispose()

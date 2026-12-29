@@ -1,5 +1,5 @@
 // Tablero, cartas y textos.
-import { Bird, Clapperboard, CloudFog, Crown, Flower2, HeartHandshake, HeartPulse, Hourglass, Map as MapIcon, Mic2, Music, Palette, PartyPopper, Puzzle, Sparkles, Star, Sunrise, Utensils } from 'lucide-react'
+import { Bird, Clapperboard, CloudFog, Crown, FerrisWheel, Flower2, HeartHandshake, HeartPulse, Hourglass, Map as MapIcon, Mic2, Music, Palette, Puzzle, Sparkles, Star, Sunrise, Utensils } from 'lucide-react'
 
 export const RONDAS = 15
 export const META = 2500
@@ -41,7 +41,7 @@ export const TABLERO = [
   { tipo: 'plan', reino: 'promesa', nombre: 'Cena Real', icono: Utensils, precio: 240, vales: [
     'Un postre invitado', 'Una comida en su lugar favorito', 'Una cena preparada en casa', 'Una cena especial, con todo invitado'],
     juntos: ['Un postre invitado', 'Una comida en su lugar favorito', 'Una cena preparada en casa', 'Una cena especial, con todo invitado'] },
-  { tipo: 'sorpresa', nombre: 'Casilla Sorpresa', icono: PartyPopper, texto: 'Puede llover estrellas, aparecer un ladrón de besos o un dragón que se vence entre los dos.' },
+  { tipo: 'sorpresa', nombre: 'Feria de los Reinos', icono: FerrisWheel, texto: 'Quien llega elige un juego: carrera de carruajes, batalla con el dragón, tiro al corazón, lluvia de estrellas o ladrón de besos.' },
   { tipo: 'plan', reino: 'promesa', nombre: 'Decreto de Sí a Todo', icono: Crown, precio: 280, vales: [
     'Elegir el próximo plan sin negociar', 'Una hora de sí a los planes', 'Una tarde de sí a los planes', 'Un día entero de sí a los planes'],
     juntos: ['Elegir el próximo plan sin negociar', 'Una hora de sí a los planes', 'Una tarde de sí a los planes', 'Un día entero de sí a los planes'] },
@@ -256,11 +256,10 @@ export const CARTAS = {
     'corona', 'dragón', 'globo', 'reloj', 'lentes', 'flor', 'barco', 'montaña', 'estrella', 'taza', 'zapato', 'mariposa', 'fantasma', 'robot', 'pastel',
     'puente', 'carta', 'sirena', 'camión', 'plátano', 'cama', 'llave', 'tortuga', 'cactus', 'volcán', 'araña', 'maleta', 'hamburguesa', 'cohete', 'caracol', 'pingüino',
   ],
-  sorpresa: ['estrellas', 'beso', 'dragón de la distancia'],
 }
 const COMPOSICION = {
-  linea: { buho: ['buho'], oraculo: ['oraculo', 'oraculoLejos'], torre: ['torre'], jardin: ['jardin'], conoces: ['conoces'], dibujo: ['dibujo'], sorpresa: ['sorpresa'] },
-  local: { buho: ['buhoJuntos'], oraculo: ['oraculo', 'oraculoJuntos'], torre: ['torre'], jardin: ['jardin'], conoces: ['conoces'], dibujo: ['dibujo'], sorpresa: ['sorpresa'] },
+  linea: { buho: ['buho'], oraculo: ['oraculo', 'oraculoLejos'], torre: ['torre'], jardin: ['jardin'], conoces: ['conoces'], dibujo: ['dibujo'] },
+  local: { buho: ['buhoJuntos'], oraculo: ['oraculo', 'oraculoJuntos'], torre: ['torre'], jardin: ['jardin'], conoces: ['conoces'], dibujo: ['dibujo'] },
 }
 export const modoDe = (s) => (s.modo === 'local' ? 'local' : 'linea')
 export const cartasDe = (mazo, modo) => COMPOSICION[modo][mazo].flatMap((l) => CARTAS[l].map((_, i) => `${l}:${i}`))

@@ -1,19 +1,20 @@
 import { expect, it } from 'vitest'
+import { FERIA } from '../src/feria/reglas.js'
 import { PIEDRAS, RONDAS } from '../src/contenido.js'
 import { PARA_DOS, REGALOS, ROLES, jugar, nuevaPartida, otro, riqueza } from '../src/reglas.js'
 
 const partida = () => { const s = jugar(nuevaPartida({ princesa: 'Ana' }), { tipo: 'ENTRAR', por: 'principe', nombre: 'Leo' }); s.turno = 'princesa'; return s }
 const resp = (s, tipo, extra) => jugar(s, { tipo, por: s.pendiente.actor, pid: s.pendiente.id, ...extra })
 
-it('800 partidas al azar terminan sin errores y con cuentas sanas', () => {
-  const N = 800
+it('cientos de partidas al azar terminan sin errores y con cuentas sanas', () => {
+  const N = Number(process.env.PARTIDAS) || 800
   let puentes = 0, metas = 0, rondas = 0, piedras = 0
   for (let k = 0; k < N; k++) {
     let s = partida(), pasos = 0
     while (s.fase === 'juego') {
       if (++pasos > 500) throw new Error('partida sin fin: ' + JSON.stringify(s.pendiente))
       if (Math.random() < 0.08) { const g = jugar(s, { tipo: 'REGALO', por: ROLES[pasos % 2], casilla: Math.floor(Math.random() * 20), clase: Object.keys(REGALOS)[pasos % 2], texto: 'hola' }); s = g }
-      const p = s.pendiente
+      let p = s.pendiente
       let n
       if (!p) {
         const i = Object.keys(s.planes).find((x) => s.planes[x].de === s.turno && s.planes[x].nivel < 3)
@@ -22,7 +23,8 @@ it('800 partidas al azar terminan sin errores y con cuentas sanas', () => {
       } else if (PARA_DOS.includes(p.tipo)) {
         const azar = () => Math.floor(Math.random() * 3), pide = (por, tipo, extra) => { const x = jugar(s, { tipo, por, pid: p.id, ...extra }); if (x !== s) s = x }
         n = s
-        for (const por of ROLES) for (const [tipo, extra] of [['RESPONDER', { opcion: azar() }], ['LISTO'], ['RITMO', { ms: 500 + azar() * 90 }], ['ATRAPAR', { cuantas: azar() * 4 }], ['GOLPES'], ['SI']]) pide(por, tipo, extra)
+        if (p.tipo === 'sorpresa') { s = jugar(s, { tipo: 'ELEGIR', por: p.actor, pid: p.id, juego: Object.keys(FERIA)[Math.floor(Math.random() * 5)] }); p = s.pendiente }
+        for (const por of ROLES) for (const [tipo, extra] of [['RESPONDER', { opcion: azar() }], ['LISTO'], ['RITMO', { ms: 500 + azar() * 90 }], ['ATRAPAR', { cuantas: azar() * 4 }], ['SI'], ['MARCA', { marca: { ms: 26000 + azar() * 3000, golpes: 8 + azar() * 4, fallos: azar(), puntos: [azar(), 8, 6, 10, 4] } }]]) pide(por, tipo, extra)
         expect(s.pendiente.fin).toBeTruthy()
         n = jugar(s, { tipo: 'SEGUIR', por: p.actor, pid: p.id })
       } else {

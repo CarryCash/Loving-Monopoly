@@ -19,7 +19,12 @@ Un juego de mesa de cuento de hadas para enamorados a distancia. Cada persona ju
   - **Espejo de los Dos:** responden en secreto; si coinciden, ganan.
   - **Pincel Encantado:** una persona dibuja en vivo y la otra adivina.
   - **Dos Latidos:** tocan un corazón al mismo ritmo.
-  - **Casilla Sorpresa:** lluvia de estrellas, ladrón de besos o dragón.
+  - **Feria de los Reinos:** quien llega elige el juego:
+    - **Carrera de carruajes:** esquiva nubes, toma corazones y ve avanzar a tu pareja en vivo.
+    - **Batalla con el dragón:** una persona ataca, la otra cubre con el escudo, y en cada asalto cambian.
+    - **Tiro al corazón:** cinco flechas por persona a un blanco que se mueve.
+    - **Lluvia de estrellas** y **Ladrón de besos**.
+- Toca la Feria en el tablero para **practicar** cuando quieras, sin puntos.
 - **Regalos secretos:** toca cualquier casilla para esconder una flor o una nota. Tu pareja la descubre al caer ahí. Cada quien puede tener dos escondidos.
 - Las cartas **no se repiten**, ni en otra partida, hasta que hayan salido todas.
 - Si caes en el dominio de tu pareja, pagas ✨ o concedes un **Favor Real**.
@@ -31,6 +36,22 @@ Un juego de mesa de cuento de hadas para enamorados a distancia. Cada persona ju
 - En **Cartas** pueden agregar sus propios retos y preguntas.
 - Al terminar, **Crear Tarjeta de Victoria** genera una imagen vertical 9:16 para historias o TikTok.
 - El **Libro de Promesas** guarda todo y se copia listo para WhatsApp.
+
+## Cómo está hecho
+
+| Archivo en `src/` | Qué contiene |
+|---|---|
+| `contenido.js` | Tablero, cartas y textos |
+| `reglas.js` | Reglas del juego de mesa, sin pantalla |
+| `sala.js` | Partida local y sala en línea |
+| `sonido.js` | Sonidos y memoria del dispositivo |
+| `piezas.jsx` | Botones, ventanas, dados y escrituras |
+| `mundo3d.jsx` | Tablero y mundos en 3D |
+| `juegos.jsx` | Espejo, dibujo y latidos |
+| `feria/` | Un archivo por juego: `Carrera`, `Batalla`, `Tiro` y `Clasicos`; sus reglas están en `feria/reglas.js` |
+| `App.jsx` | Pantallas de la partida |
+
+Las pruebas se corren con `npm test`.
 
 ## Ponerlo en internet gratis
 

@@ -215,16 +215,32 @@ describe('juegos para dos', () => {
     expect(sincronia(600, 600)).toBe(100)
     expect([jugada(600, 600), jugada(600, 420), jugada(300, 900)].map((s) => [s.jugadores.princesa.polvo, s.piedras])).toEqual([[1100, 1], [1070, 0], [1020, 0]])
   })
-  it('sorpresa: salen las tres y cada una se resuelve', () => {
-    let s = partida(); const vistas = []
-    for (let k = 0; k < 3; k++) { s.turnos = 0; s = ir(s, 17); vistas.push(s.pendiente.carta); s = de(s, s.pendiente.actor, 'NO') }
-    expect(new Set(vistas).size).toBe(3)
-    const con = (k) => { const c = ir(partida(), 17); c.pendiente.carta = `sorpresa:${k}`; return c }
-    expect(polvos(de(con(0), 'princesa', 'ATRAPAR', { cuantas: 999 }))).toEqual([1000 + ESTRELLAS * 5, 1000 + ESTRELLAS * 5])
-    expect(polvos(de(con(1), 'princesa', 'SI'))).toEqual([1040, 1040])
-    expect(polvos(de(con(1), 'princesa', 'PAGAR'))).toEqual([970, 1000])
-    const d = de(con(2), 'principe', 'GOLPES'); expect(d.pendiente.fin).toBeUndefined()
-    expect(polvos(de(d, 'princesa', 'GOLPES'))).toEqual([1060, 1060])
+  const feria = (juego) => { const s = ir(partida(), 17); return juego ? de(s, 'princesa', 'ELEGIR', { juego }) : s }
+  it('feria: elige quien tiene el turno y puede cambiar de juego antes de empezar', () => {
+    const s = feria()
+    expect(de(s, 'principe', 'ELEGIR', { juego: 'tiro' })).toBe(s); expect(de(s, 'princesa', 'ELEGIR', { juego: 'constructor' })).toBe(s)
+    expect(de(s, 'princesa', 'CAMBIAR')).toBe(s)
+    let c = feria('carrera'); expect(c.pendiente.id).not.toBe(s.pendiente.id)
+    expect(de(c, 'princesa', 'CAMBIAR').pendiente.juego).toBeUndefined()
+    c = de(de(c, 'princesa', 'LISTO'), 'principe', 'LISTO'); expect(de(c, 'princesa', 'CAMBIAR')).toBe(c); expect(de(c, 'princesa', 'LISTO')).toBe(c)
+    expect(de(c, 'princesa', 'NO')).toMatchObject({ turno: 'principe', pendiente: null })
+  })
+  it('feria: estrellas y beso', () => {
+    expect(polvos(de(feria('estrellas'), 'princesa', 'ATRAPAR', { cuantas: 999 }))).toEqual([1000 + ESTRELLAS * 5, 1000 + ESTRELLAS * 5])
+    expect(polvos(de(feria('beso'), 'princesa', 'SI'))).toEqual([1040, 1040])
+    expect(polvos(de(feria('beso'), 'princesa', 'PAGAR'))).toEqual([970, 1000])
+  })
+  it('feria: en las competencias ganan los dos y más quien va primero', () => {
+    const jugada = (juego, a, b) => de(de(feria(juego), 'princesa', 'MARCA', { marca: a }), 'principe', 'MARCA', { marca: b })
+    expect(polvos(jugada('carrera', { ms: 30000 }, { ms: 29990 }))).toEqual([1040, 1070])
+    expect(polvos(jugada('carrera', { ms: 30000 }, { ms: 30000 }))).toEqual([1060, 1060])
+    expect(polvos(jugada('tiro', { puntos: [10, 10, 0, 0, 999] }, { puntos: [8, 8, 8, 0, 0] }))).toEqual([1070, 1040])
+    const g = jugada('batalla', { golpes: 12 }, { golpes: 10, fallos: 9 }), p = jugada('batalla', { golpes: 5 }, { golpes: 5 })
+    expect([polvos(g), g.piedras, polvos(p), p.piedras]).toEqual([[1070, 1070], 1, [1030, 1030], 0])
+    const c = de(feria('tiro'), 'princesa', 'MARCA', { marca: { puntos: [1, 1, 1, 1, 1] } })
+    expect(de(c, 'princesa', 'MARCA', { marca: { puntos: [10, 10, 10, 10, 10] } })).toBe(c)
+    for (const marca of [null, {}, { puntos: [10] }, { puntos: 'x' }]) expect(de(feria('tiro'), 'princesa', 'MARCA', { marca })).not.toHaveProperty('pendiente.marcas')
+    expect(jugar(g, { tipo: 'SEGUIR', por: 'princesa', pid: g.pendiente.id }).turno).toBe('principe')
   })
   it('regalo: se abre antes que la casilla, una sola vez, y la nota va al Libro', () => {
     let s = partida(); s.regalos = undefined // partida guardada antes de que existieran

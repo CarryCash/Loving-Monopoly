@@ -1,5 +1,6 @@
 // Reglas puras: reciben un estado y una acción, y devuelven el estado nuevo.
 import { CARTAS, cartasDe, frase, INICIO, META, modoDe, NIVELES, PIEDRAS, PREMIO_CARTA, PREMIO_PORTAL, PREMIO_PUENTE, RESCATE, RONDAS, SALIDA, TABLERO } from './contenido.js'
+import { FERIA, resolver, revisarMarca } from './feria/reglas.js'
 
 export const ROLES = ['princesa', 'principe']
 export const TITULO = { princesa: 'Princesa', principe: 'Príncipe' }
@@ -118,7 +119,7 @@ export function caer(s, r) {
   if (c.tipo === 'buho' || c.tipo === 'oraculo') return abrir(s, 'carta', r, { mazo: c.tipo, carta: robar(s, c.tipo) })
   if (c.tipo === 'jardin') return abrir(s, 'jardin', r, { carta: robar(s, 'jardin') })
   if (c.tipo === 'torre') return abrir(s, 'torre', r, { carta: robar(s, 'torre') })
-  if (['conoces', 'dibujo', 'sorpresa'].includes(c.tipo)) return abrir(s, c.tipo, r, { carta: robar(s, c.tipo) })
+  if (['conoces', 'dibujo'].includes(c.tipo)) return abrir(s, c.tipo, r, { carta: robar(s, c.tipo) })
   if (c.tipo === 'salida') return pasarTurno(s)
   abrir(s, c.tipo, r)
 }
@@ -136,7 +137,6 @@ function mejorar(s, r, i) {
 // Juegos en los que participan los dos a la vez. Todo ocurre dentro de `pendiente`.
 export const PARA_DOS = ['conoces', 'dibujo', 'latidos', 'sorpresa']
 export const LATIDOS = 8
-export const GOLPES = 12
 export const ESTRELLAS = 12
 export const TINTA = 3600 // números guardados como máximo en un dibujo
 export const REGALOS = { flor: { nombre: 'Flor', costo: 30, premio: 50 }, nota: { nombre: 'Nota', costo: 20, premio: 20 } }
@@ -156,11 +156,13 @@ function revisarTrazos(trazos) {
   }).filter((t) => t.p.length > 1)
 }
 
-// Cierra un juego: los dos reciben lo mismo y el resultado queda a la vista hasta que alguien siga.
+// Cierra un juego: el resultado queda a la vista hasta que alguien siga.
+// `monto` es un número igual para los dos o { princesa, principe } en las competencias.
 function cerrarJuego(s, texto, monto, piedra, motivo) {
-  for (const r of ROLES) mover(s, r, monto, motivo)
+  const cada = typeof monto === 'object'
+  for (const r of ROLES) mover(s, r, cada ? monto[r] : monto, motivo)
   s.pendiente.fin = { texto, monto, piedra: Boolean(piedra && !s.puente) }
-  anotar(s, `${motivo}: ${texto}${monto ? ` +${monto} ✨ para cada reino.` : ''}`)
+  anotar(s, `${motivo}: ${texto}${cada ? ` ${ROLES.map((r) => `${s.jugadores[r].nombre} +${monto[r]} ✨`).join(', ')}.` : monto ? ` +${monto} ✨ para cada reino.` : ''}`)
   if (piedra) encenderPiedra(s)
 }
 
@@ -169,6 +171,11 @@ function jugarEntreDos(s, r, a) {
   const P = s.pendiente, soy = r === P.actor, yo = s.jugadores[r]
   if (P.fin) return a.tipo === 'SEGUIR' && soy ? 'pasa' : null
   if (a.tipo === 'NO') { if (!soy) return null; anotar(s, `${yo.nombre} deja este juego para otra vuelta.`); return 'pasa' }
+  if (P.tipo === 'sorpresa' && a.tipo === 'CAMBIAR') {
+    if (!soy || !P.juego || P.marcas || ROLES.every((x) => P.listos?.[x])) return null
+    abrir(s, 'sorpresa', r)
+    return 'sigue'
+  }
   if (a.tipo === 'CAMBIAR') {
     if (!soy || P.cambiada || !['conoces', 'dibujo'].includes(P.tipo) || Object.keys(P.respuestas ?? {}).length) return null
     abrir(s, P.tipo, r, { carta: robar(s, P.tipo, P.carta), cambiada: true })
@@ -214,9 +221,22 @@ function jugarEntreDos(s, r, a) {
       }
       return 'sigue'
   }
+  // La Feria (se llama 'sorpresa' por dentro para no romper partidas guardadas): primero se elige y luego se juega.
   if (P.tipo !== 'sorpresa') return null
-  const clase = ['estrellas', 'beso', 'dragon'][+P.carta.split(':')[1]] ?? 'beso'
-  switch (`${clase}/${a.tipo}`) {
+  if (!P.juego) {
+    if (a.tipo !== 'ELEGIR' || !soy || !Object.hasOwn(FERIA, a.juego)) return null
+    abrir(s, 'sorpresa', r, { juego: a.juego })
+    anotar(s, `${yo.nombre} elige ${FERIA[a.juego].nombre}.`)
+    return 'sigue'
+  }
+  if (a.tipo === 'LISTO') return FERIA[P.juego].aLaVez && los2('listos', true) ? 'sigue' : null
+  if (a.tipo === 'MARCA') {
+    const m = revisarMarca(P.juego, a.marca)
+    if (!m || !los2('marcas', m)) return null
+    if (ambos('marcas')) { const f = resolver(P.juego, P.marcas, (x) => s.jugadores[x].nombre); cerrarJuego(s, f.texto, f.monto, f.piedra, FERIA[P.juego].nombre) }
+    return 'sigue'
+  }
+  switch (`${P.juego}/${a.tipo}`) {
     case 'estrellas/ATRAPAR': {
       if (!soy) return null
       const k = entero(a.cuantas, 1, ESTRELLAS)
@@ -231,10 +251,6 @@ function jugarEntreDos(s, r, a) {
       if (!soy) return null
       mover(s, r, -Math.min(30, yo.polvo), 'Rescate de un beso')
       return 'pasa'
-    case 'dragon/GOLPES':
-      if (!los2('golpes', GOLPES)) return null
-      if (ambos('golpes')) cerrarJuego(s, '¡Lo vencieron entre los dos!', 60, true, 'Dragón de la distancia')
-      return 'sigue'
   }
   return null
 }
