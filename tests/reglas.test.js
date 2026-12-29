@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { CARTAS, ESTRELLAS, META, PIEDRAS, TINTA, pregunta, sincronia, TABLERO, cartasDe, riqueza, textoCarta, valesDe, jugar, nuevaPartida, renta, resumen, revisarConexion } from '../src/App.jsx'
+import { CARTAS, META, PIEDRAS, TABLERO, cartasDe } from '../src/contenido.js'
+import { ESTRELLAS, TINTA, pregunta, sincronia, riqueza, textoCarta, valesDe, jugar, nuevaPartida, renta, resumen } from '../src/reglas.js'
+import { revisarConexion } from '../src/sala.js'
 
 const partida = () => { const s = jugar(nuevaPartida({ princesa: 'Ana' }), { tipo: 'ENTRAR', por: 'principe', nombre: 'Leo' }); s.turno = 'princesa'; return s }
 const ir = (s, casilla) => { // coloca a quien juega para caer justo en la casilla con un 1+1

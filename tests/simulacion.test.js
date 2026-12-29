@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest'
-import { PARA_DOS, REGALOS, PIEDRAS, RONDAS, ROLES, jugar, nuevaPartida, otro, riqueza } from '../src/App.jsx'
+import { PIEDRAS, RONDAS } from '../src/contenido.js'
+import { PARA_DOS, REGALOS, ROLES, jugar, nuevaPartida, otro, riqueza } from '../src/reglas.js'
 
 const partida = () => { const s = jugar(nuevaPartida({ princesa: 'Ana' }), { tipo: 'ENTRAR', por: 'principe', nombre: 'Leo' }); s.turno = 'princesa'; return s }
 const resp = (s, tipo, extra) => jugar(s, { tipo, por: s.pendiente.actor, pid: s.pendiente.id, ...extra })
