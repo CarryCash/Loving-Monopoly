@@ -1,7 +1,7 @@
 // Dos Reinos, Un Destino
 // Pantallas del juego. El resto vive en: contenido, reglas, sonido, sala, piezas, mundo3d, juegos y feria/
 import { ArrowLeft, BookHeart, Castle, Copy, Dices, Download, Flower2, Gift, Heart, ImageDown, LocateFixed, Mail, Map as MapIcon, MessageCircleHeart, PenLine, Plus, Settings, Share2, Sparkles, Sunrise, Trash2, Users, Volume2, VolumeX, Wifi, WifiOff } from 'lucide-react'
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Component, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { frase, IDEAS_FAVOR, modoDe, NIVELES, PIEDRAS, PREMIO_CARTA, PREMIO_PORTAL, RESCATE, RONDAS, TABLERO } from './contenido.js'
 import { Practicar } from './feria/Feria.jsx'
 import { Juego } from './juegos.jsx'
@@ -17,7 +17,7 @@ const ACCION = {
   carta: 'tiene una carta abierta', torre: 'busca salir de la niebla', hechizo: 'enfrenta el hechizo', portal: 'mira a través del portal', jardin: 'descansa en el jardín',
 }
 
-function Evento({ lado, estado, puedo, ocupado, enviar, alCerrar }) {
+export function Evento({ lado, estado, puedo, ocupado, enviar, alCerrar }) {
   const p = estado.pendiente
   const yo = estado.jugadores[p.actor]
   const pareja = estado.jugadores[otro(p.actor)]
@@ -27,8 +27,9 @@ function Evento({ lado, estado, puedo, ocupado, enviar, alCerrar }) {
   const hacer = (tipo, extra) => enviar({ tipo, por: p.actor, pid: p.id, ...extra })
   const B = (texto, tipo, estilo = 'oro', off = false) => <Boton key={texto} estilo={estilo} disabled={off || ocupado} onClick={() => hacer(tipo)} className="w-full">{texto}</Boton>
   const nivel = estado.planes[p.casilla]?.nivel ?? 0
-  const vales = c.vales && valesDe(estado, p.casilla)
+  // Solo estas cartas traen `casilla`: un regalo escondido en un dominio no la tiene.
   const conEscritura = ['comprar', 'mejorar', 'renta'].includes(p.tipo)
+  const vales = conEscritura && valesDe(estado, p.casilla)
   let cuerpo, acciones
 
   if (p.tipo === 'comprar') {
@@ -399,7 +400,7 @@ function Partida({ juego, silencio, setSilencio, animar, setAnimar }) {
       {quiereCarta && llego && !(es3D && !listo) && (PARA_DOS.includes(P.tipo) ? <Juego key={P.id} lado={es3D} juego={juego} rol={rol} alCerrar={() => setOculta(P.id)} /> : <Evento key={P.id} lado={es3D} estado={estado} puedo={puedo} ocupado={enviando} enviar={enviar} alCerrar={() => setOculta(P.id)} />)}
       {typeof ventana === 'number' && llego && <DetalleCasilla lado={es3D} estado={estado} i={ventana} rol={rol} enviar={enviar} ocupado={enviando || moviendo} alCerrar={() => setVentana(null)} />}
       {billetes.length > 0 && !moviendo && <ul className="billetes" role="status">{billetes.map((m) => <Billete key={m.id} m={m} nombre={n(m.r)} />)}</ul>}
-      {sello && !moviendo && <div className="sellada" key={sello.id} role="status"><Escritura estado={estado} i={sello.i} /><span className="cera">{estado.planes[sello.i].nivel ? 'Construido' : 'Vendido'}</span></div>}
+      {sello && estado.planes[sello.i] && !moviendo && <div className="sellada" key={sello.id} role="status"><Escritura estado={estado} i={sello.i} /><span className="cera">{estado.planes[sello.i].nivel ? 'Construido' : 'Vendido'}</span></div>}
       {ROLES.map((r) => ventana === `bienes-${r}` && <Bienes key={r} estado={estado} rol={r} propio={r === rol} alCerrar={() => setVentana(null)} />)}
       {ventana === 'libro' && <Libro estado={estado} rol={rol} enviar={enviar} alCerrar={() => setVentana(null)} />}
       {ventana === 'cartas' && <NuestrasCartas estado={estado} rol={rol} enviar={enviar} ocupado={enviando} alCerrar={() => setVentana(null)} />}
@@ -702,6 +703,25 @@ const Configurar = ({ volver }) => (
   </div>
 )
 
+// Si algo falla al dibujar, ofrece una salida en vez de dejar la pantalla vacía. La partida ya está guardada.
+export class Rescate extends Component {
+  state = { roto: false }
+  static getDerivedStateFromError() { return { roto: true } }
+  componentDidCatch(e, info) { console.error('La pantalla falló:', e, info?.componentStack) }
+  render() {
+    if (!this.state.roto) return this.props.children
+    return (
+      <main className="mx-auto grid min-h-dvh max-w-lg place-items-center p-3">
+        <div role="alert" className="pergamino marco w-full rounded-2xl p-6 text-center shadow-2xl sm:p-8">
+          <Titulo>La niebla tapó el tablero</Titulo>
+          <p className="mt-2 text-lg leading-snug">Algo falló al mostrar el juego, pero su partida sigue guardada. Recarga y elige continuar.</p>
+          <Boton className="mt-5 w-full" onClick={() => location.reload()}>Recargar el juego</Boton>
+        </div>
+      </main>
+    )
+  }
+}
+
 export default function App() {
   const juego = useJuego()
   const [silencio, setSilencio] = useState(() => leer('dosreinos:mudo', false))
@@ -714,6 +734,6 @@ export default function App() {
   const { sala, estado } = juego
   return <>
     <Cielo />
-    {!sala ? <Inicio juego={juego} /> : !estado || estado.fase === 'sala' ? <Espera juego={juego} /> : <Partida juego={juego} silencio={silencio} setSilencio={setSilencio} animar={animar} setAnimar={cambiarAnimar} />}
+    <Rescate>{!sala ? <Inicio juego={juego} /> : !estado || estado.fase === 'sala' ? <Espera juego={juego} /> : <Partida juego={juego} silencio={silencio} setSilencio={setSilencio} animar={animar} setAnimar={cambiarAnimar} />}</Rescate>
   </>
 }
